@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 160" role="img" aria-labelledby="title desc">
+  <title id="title">The Beautiful Pen Integrated Services Limited</title>
+  <desc id="desc">Black and gold construction and architectural company logo</desc>
+  <rect width="620" height="160" rx="18" fill="#030712"/>
+  <g transform="translate(18 18)">
+    <rect width="124" height="124" rx="20" fill="#0a1128" stroke="#d4af37" stroke-width="3"/>
+    <path d="M62 18L20 53h12v51h24V70h12v34h24V53h12L62 18Z" fill="#d4af37"/>
+    <path d="M62 30l-30 25h60L62 30Z" fill="#fff"/>
+    <rect x="53" y="79" width="18" height="25" rx="2" fill="#0a1128"/>
+    <path d="M18 104h88" stroke="#d4af37" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(166 34)" fill="#fff">
+    <text x="0" y="32" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="700" letter-spacing="1">THE BEAUTIFUL PEN</text>
+    <rect y="44" width="430" height="2" fill="#d4af37"/>
+    <text x="0" y="69" fill="#d4af37" font-family="Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="2">INTEGRATED SERVICES LIMITED</text>
+    <text x="0" y="101" fill="#cbd5e1" font-family="Georgia, 'Times New Roman', serif" font-size="16" font-style="italic">Solid Building. Honest Work. Built To Last.</text>
+  </g>
+</svg>

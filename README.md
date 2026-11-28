@@ -3,7 +3,7 @@
 ## Project Structure
 
 - `frontend/` — HTML website, favicon, robots.txt and sitemap.xml
-- `backend/` — Go HTTP server, API, SMTP email delivery and `.env.example`
+- `backend/` — Go HTTP server, API, Formspree email delivery and `.env.example`
 - `backend/data/` — private enquiry submissions (`submissions.jsonl`)
 
 ## Run Locally
@@ -31,15 +31,13 @@ Run:
 
 ## Email Setup
 
-Copy `backend/.env.example` values into environment variables. Gmail requires an App Password.
+The enquiry form sends submissions through Formspree:
 
-Required variables:
+`https://formspree.io/f/xeagwrzv`
 
-- `SMTP_HOST`
-- `SMTP_PORT`
-- `SMTP_USER`
-- `SMTP_PASS`
-- `TARGET_EMAIL` (optional; defaults to the company email)
+Copy `backend/.env.example` to `backend/.env` if needed. The server loads `backend/.env` automatically on startup.
+
+The `TARGET_EMAIL` value is for display and record purposes. Formspree delivery is determined by the email address and settings configured for the Formspree form.
 
 ## API
 

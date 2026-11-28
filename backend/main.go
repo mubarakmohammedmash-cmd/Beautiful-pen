@@ -1,15 +1,16 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
-	"net/smtp"
+	"net/mail"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -29,16 +30,22 @@ type APIResponse struct {
 }
 
 const (
-	TargetEmail = "muthman465@gmail.com"
-	TargetPhone = "08133059491"
+	TargetEmail       = "muthman465@gmail.com"
+	TargetPhone       = "08133059491"
+	FormspreeEndpoint = "https://formspree.io/f/xeagwrzv"
 )
 
 var (
-	mu              sync.Mutex
 	submissionMutex sync.Mutex
 )
 
+var phoneCharacters = regexp.MustCompile(`^[0-9+\-\s()]{7,30}$`)
+
 func main() {
+	if err := loadEnvironment(projectFile("backend", ".env")); err != nil {
+		log.Printf("[CONFIG] %v", err)
+	}
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
@@ -49,6 +56,7 @@ func main() {
 	mux.HandleFunc("/api/contact", handleContact)
 	mux.HandleFunc("/api/health", handleHealth)
 	mux.HandleFunc("/favicon.svg", serveStaticFile("frontend/favicon.svg", "image/svg+xml"))
+	mux.HandleFunc("/logo.svg", serveStaticFile("frontend/logo.svg", "image/svg+xml"))
 	mux.HandleFunc("/sitemap.xml", serveStaticFile("frontend/sitemap.xml", "application/xml"))
 	mux.HandleFunc("/robots.txt", serveStaticFile("frontend/robots.txt", "text/plain"))
 
@@ -76,6 +84,7 @@ func securityHeaders(next http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		w.Header().Set("X-XSS-Protection", "0")
 		next.ServeHTTP(w, r)
 	})
 }
@@ -85,15 +94,29 @@ func handleIndex(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 	http.ServeFile(w, r, projectFile("frontend", "index.html"))
 }
 
 func handleContact(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
 
 	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Method not allowed"})
+		return
+	}
+
+	contentType := r.Header.Get("Content-Type")
+	if contentType == "" || !strings.HasPrefix(strings.ToLower(strings.TrimSpace(contentType)), "application/json") {
+		w.WriteHeader(http.StatusUnsupportedMediaType)
+		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Content-Type must be application/json."})
 		return
 	}
 
@@ -102,6 +125,7 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 
 	var req ContactRequest
 	decoder := json.NewDecoder(body)
+	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Please provide valid enquiry details."})
@@ -131,17 +155,35 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "One or more fields are too long."})
 		return
 	}
-	if req.Email != "" && (len(req.Email) > 254 || !strings.Contains(req.Email, "@")) {
+	if req.Email != "" {
+		address, err := mail.ParseAddress(req.Email)
+		if err != nil || address.Address != req.Email || len(req.Email) > 254 {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Please provide a valid email address."})
+			return
+		}
+		req.Email = address.Address
+	}
+	if !phoneCharacters.MatchString(req.Phone) {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Please provide a valid email address."})
+		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Please provide a valid phone number."})
 		return
+	}
+	for name, value := range map[string]string{
+		"name": req.Name, "email": req.Email, "phone": req.Phone,
+		"subject": req.Subject, "message": req.Message,
+	} {
+		if strings.ContainsRune(value, '\x00') ||
+			strings.Contains(value, "\r") ||
+			strings.Contains(value, "\n") && name != "message" {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "One or more fields contain invalid characters."})
+			return
+		}
 	}
 	if req.Subject == "" {
 		req.Subject = "Website enquiry"
 	}
-
-	mu.Lock()
-	defer mu.Unlock()
 
 	if err := saveSubmission(req); err != nil {
 		log.Printf("[SUBMISSION STORAGE ERROR] %v", err)
@@ -173,64 +215,84 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 func dispatchEmail(senderName, senderEmail, senderPhone, subject, bodyContent string) error {
-	smtpHost := os.Getenv("SMTP_HOST")
-	smtpPort := os.Getenv("SMTP_PORT")
-	smtpUser := os.Getenv("SMTP_USER")
-	smtpPass := os.Getenv("SMTP_PASS")
-
-	cleanLine := func(value string) string {
-		value = strings.ReplaceAll(value, "\r", " ")
-		return strings.ReplaceAll(value, "\n", " ")
-	}
-	senderName = cleanLine(strings.TrimSpace(senderName))
-	senderEmail = cleanLine(strings.TrimSpace(senderEmail))
-	senderPhone = cleanLine(strings.TrimSpace(senderPhone))
-	subject = cleanLine(strings.TrimSpace(subject))
+	senderName = strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(senderName))
+	senderEmail = strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(senderEmail))
+	senderPhone = strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(senderPhone))
+	subject = strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(subject))
 	if subject == "" {
 		subject = "Website enquiry"
-	}
-	if smtpPort == "" {
-		smtpPort = "587"
-	}
-	targetEmail := os.Getenv("TARGET_EMAIL")
-	if targetEmail == "" {
-		targetEmail = TargetEmail
 	}
 	if senderEmail == "" {
 		senderEmail = "no-reply@thebeautifulpen.com"
 	}
 
-	if smtpHost == "" || smtpUser == "" || smtpPass == "" {
-		log.Println("[DEV MODE] SMTP credentials missing; enquiry preview:")
-		fmt.Printf("TO: %s\nFROM: %s <%s>\nPHONE: %s\nSUBJECT: %s\n%s\n",
-			targetEmail, senderName, senderEmail, senderPhone, subject, bodyContent)
-		return nil
+	endpoint := os.Getenv("FORMSPREE_ENDPOINT")
+	if endpoint == "" {
+		endpoint = FormspreeEndpoint
+	}
+	if endpoint != FormspreeEndpoint {
+		return errors.New("FORMSPREE_ENDPOINT must use the configured Formspree endpoint")
 	}
 
-	var buffer bytes.Buffer
-	mime := "MIME-version: 1.0;\nContent-Type: text/plain; charset=\"UTF-8\";\n\n"
-	buffer.WriteString(fmt.Sprintf("From: %s <%s>\r\n", senderName, smtpUser))
-	buffer.WriteString(fmt.Sprintf("To: %s\r\n", targetEmail))
-	buffer.WriteString(fmt.Sprintf("Reply-To: %s\r\n", senderEmail))
-	buffer.WriteString(fmt.Sprintf("Subject: [THE BEAUTIFUL PEN WEBSITE] %s\r\n", subject))
-	buffer.WriteString(mime)
-	buffer.WriteString(fmt.Sprintf("Sender Name: %s\n", senderName))
-	buffer.WriteString(fmt.Sprintf("Sender Email: %s\n", senderEmail))
-	buffer.WriteString(fmt.Sprintf("Sender Phone: %s\n", senderPhone))
-	buffer.WriteString(fmt.Sprintf("Enquiry Subject: %s\n", subject))
-	buffer.WriteString(fmt.Sprintf("Enquiry Message: %s\n\n", bodyContent))
+	payload := struct {
+		Name         string `json:"name"`
+		Email        string `json:"email"`
+		Phone        string `json:"phone"`
+		Subject      string `json:"subject"`
+		Message      string `json:"message"`
+		ReplyTo      string `json:"_replyto,omitempty"`
+		EmailSubject string `json:"_subject"`
+	}{
+		Name:         senderName,
+		Email:        senderEmail,
+		Phone:        senderPhone,
+		Subject:      subject,
+		Message:      bodyContent,
+		ReplyTo:      senderEmail,
+		EmailSubject: "[THE BEAUTIFUL PEN WEBSITE] " + subject,
+	}
 
-	auth := smtp.PlainAuth("", smtpUser, smtpPass, smtpHost)
-	address := fmt.Sprintf("%s:%s", smtpHost, smtpPort)
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return fmt.Errorf("encode Formspree request: %w", err)
+	}
 
-	return smtp.SendMail(address, auth, smtpUser, []string{targetEmail}, buffer.Bytes())
+	request, err := http.NewRequest(http.MethodPost, endpoint, strings.NewReader(string(body)))
+	if err != nil {
+		return fmt.Errorf("create Formspree request: %w", err)
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "application/json")
+
+	client := &http.Client{Timeout: 15 * time.Second}
+	response, err := client.Do(request)
+	if err != nil {
+		return fmt.Errorf("send Formspree request: %w", err)
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		responseBody, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
+		message := strings.TrimSpace(string(responseBody))
+		if message == "" {
+			message = response.Status
+		}
+		return fmt.Errorf("Formspree returned HTTP %d: %s", response.StatusCode, message)
+	}
+
+	return nil
 }
 
 func saveSubmission(req ContactRequest) error {
 	submissionMutex.Lock()
 	defer submissionMutex.Unlock()
 
-	file, err := os.OpenFile(projectFile("backend", "data", "submissions.jsonl"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
+	dataDirectory := projectFile("backend", "data")
+	if err := os.MkdirAll(dataDirectory, 0700); err != nil {
+		return err
+	}
+
+	file, err := os.OpenFile(filepath.Join(dataDirectory, "submissions.jsonl"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
 		return err
 	}
@@ -257,6 +319,47 @@ func serveStaticFile(fileName, contentType string) http.HandlerFunc {
 		w.Header().Set("Content-Type", contentType)
 		http.ServeFile(w, r, projectFile(fileName))
 	}
+}
+
+func loadEnvironment(fileName string) error {
+	data, err := os.ReadFile(fileName)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read environment file: %w", err)
+	}
+
+	loaded := 0
+	for index, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(strings.TrimSuffix(line, "\r"))
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, value, found := strings.Cut(line, "=")
+		if !found {
+			return fmt.Errorf("invalid environment entry at line %d", index+1)
+		}
+		key = strings.TrimSpace(key)
+		value = strings.TrimSpace(value)
+		if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') || (value[0] == '\'' && value[len(value)-1] == '\'')) {
+			value = value[1 : len(value)-1]
+		}
+		if key == "" {
+			return fmt.Errorf("empty environment key at line %d", index+1)
+		}
+		if os.Getenv(key) == "" {
+			if err := os.Setenv(key, value); err != nil {
+				return fmt.Errorf("set environment variable %s: %w", key, err)
+			}
+			loaded++
+		}
+	}
+
+	if loaded > 0 {
+		log.Printf("[CONFIG] Loaded %d environment values", loaded)
+	}
+	return nil
 }
 
 func projectFile(parts ...string) string {

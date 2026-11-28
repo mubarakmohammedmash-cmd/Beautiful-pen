@@ -44,11 +44,44 @@
         }
     </script>
     <style>
+        html { scroll-behavior: smooth; }
+        body { overflow-x: hidden; }
         .navy-pattern {
             background-color: #030712;
             background-image: radial-gradient(rgba(37, 99, 235, 0.15) 1px, transparent 0);
             background-size: 28px 28px;
         }
+        .hero-grid {
+            background-image:
+                linear-gradient(rgba(3, 7, 18, 0.72), rgba(3, 7, 18, 0.96)),
+                url("https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1800&q=88");
+            background-position: center;
+            background-size: cover;
+        }
+        .hero-grid::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(3, 7, 18, 0.78) 0%, rgba(3, 7, 18, 0.25) 60%, rgba(3, 7, 18, 0.7) 100%);
+            pointer-events: none;
+        }
+        .hero-image {
+            background-image: linear-gradient(180deg, transparent 45%, rgba(3, 7, 18, 0.92) 100%), url("https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=88");
+            background-position: center;
+            background-size: cover;
+        }
+        .project-card { min-height: 380px; }
+        .project-card-image {
+            transition: transform 700ms cubic-bezier(.2,.8,.2,1);
+        }
+        .project-card:hover .project-card-image { transform: scale(1.055); }
+        .project-card-overlay {
+            background: linear-gradient(180deg, transparent 10%, rgba(3, 7, 18, 0.18) 45%, rgba(3, 7, 18, 0.98) 100%);
+        }
+        .capability-track {
+            mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+        }
+        .outline-button { box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.28); }
         .text-silver-gradient {
             background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #94a3b8 100%);
             -webkit-background-clip: text;
@@ -74,23 +107,13 @@
             <div class="flex items-center justify-between h-20">
                 
                 <a href="#" class="flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-900 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-600/30">
-                        <i class="fa-solid fa-pen-nib"></i>
-                    </div>
-                    <div class="flex flex-col">
-                        <span class="font-serif text-sm sm:text-base font-bold tracking-tight text-white group-hover:text-blue-400 transition-colors">
-                            THE BEAUTIFUL PEN
-                        </span>
-                        <span class="text-[8px] tracking-[0.2em] text-blue-400 font-semibold uppercase -mt-1">
-                            Integrated Services Limited
-                        </span>
-                    </div>
+                    <img src="/logo.svg" alt="The Beautiful Pen Integrated Services Limited" class="h-12 w-auto object-contain" width="232" height="60">
                 </a>
 
                 <nav class="hidden md:flex items-center space-x-7 text-xs sm:text-sm font-medium text-slate-300">
                     <a href="#about" class="hover:text-blue-400 transition-colors">About Us</a>
                     <a href="#ceo" class="hover:text-blue-400 transition-colors">Leadership</a>
-                    <a href="#services" class="hover:text-blue-400 transition-colors">Projects</a>
+                    <a href="#services" class="hover:text-blue-400 transition-colors">Services</a>
                     <a href="#estimator" class="hover:text-blue-400 transition-colors">Cost Estimator</a>
                     <a href="#portfolio" class="hover:text-blue-400 transition-colors">Portfolio</a>
                     <a href="#contact" class="hover:text-blue-400 transition-colors">Contact</a>
@@ -105,7 +128,7 @@
                         <i class="fa-solid fa-phone text-xs"></i>
                         <span>08133059491</span>
                     </a>
-                    <button id="mobile-menu-btn" class="md:hidden text-slate-300 hover:text-white p-2">
+                    <button id="mobile-menu-btn" class="md:hidden text-slate-300 hover:text-white p-2" aria-label="Toggle navigation" aria-expanded="false" aria-controls="mobile-menu">
                         <i class="fa-solid fa-bars text-xl"></i>
                     </button>
                 </div>
@@ -115,7 +138,7 @@
         <div id="mobile-menu" class="hidden md:hidden border-b border-slate-800 bg-navy-900/95 px-4 pt-3 pb-6 space-y-3">
             <a href="#about" class="mobile-link block px-3 py-2 text-sm text-slate-300">About Us</a>
             <a href="#ceo" class="mobile-link block px-3 py-2 text-sm text-slate-300">Leadership</a>
-            <a href="#services" class="mobile-link block px-3 py-2 text-sm text-slate-300">Projects</a>
+            <a href="#services" class="mobile-link block px-3 py-2 text-sm text-slate-300">Services</a>
             <a href="#estimator" class="mobile-link block px-3 py-2 text-sm text-slate-300">Cost Estimator</a>
             <a href="#portfolio" class="mobile-link block px-3 py-2 text-sm text-slate-300">Portfolio</a>
             <a href="#contact" class="mobile-link block px-3 py-2 text-sm text-slate-300">Contact Us</a>
@@ -123,7 +146,7 @@
     </header>
 
     <!-- Hero Section -->
-    <section class="relative min-h-screen pt-28 pb-16 flex items-center justify-center overflow-hidden navy-pattern">
+    <section class="hero-grid relative min-h-[720px] pt-28 pb-16 flex items-center justify-center overflow-hidden">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 my-auto">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                 
@@ -156,14 +179,23 @@
                 </div>
 
                 <div class="lg:col-span-5 relative">
-                    <div class="relative rounded-2xl overflow-hidden border border-slate-800 shadow-2xl bg-navy-900">
-                        <div class="w-full h-[440px] bg-gradient-to-br from-navy-800 via-navy-900 to-navy-950 flex flex-col items-center justify-center p-8 text-center relative">
-                            <div class="w-24 h-24 rounded-3xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 text-4xl mb-5">
-                                <i class="fa-solid fa-building-shield"></i>
+                    <div class="hero-image relative h-[500px] rounded-[2rem] overflow-hidden border border-white/15 shadow-[0_30px_100px_rgba(0,0,0,.55)]">
+                        <div class="absolute inset-x-0 bottom-0 p-7">
+                            <p class="text-xs uppercase tracking-[0.25em] text-blue-300 font-bold">Building with purpose</p>
+                            <div class="mt-5 grid grid-cols-3 gap-3">
+                                <div class="rounded-xl border border-white/10 bg-navy-950/80 backdrop-blur-md p-3 text-center">
+                                    <strong class="block text-lg text-white">3+</strong>
+                                    <span class="text-[10px] text-slate-400">Core services</span>
+                                </div>
+                                <div class="rounded-xl border border-white/10 bg-navy-950/80 backdrop-blur-md p-3 text-center">
+                                    <strong class="block text-lg text-white">Direct</strong>
+                                    <span class="text-[10px] text-slate-400">CEO oversight</span>
+                                </div>
+                                <div class="rounded-xl border border-white/10 bg-navy-950/80 backdrop-blur-md p-3 text-center">
+                                    <strong class="block text-lg text-white">Clear</strong>
+                                    <span class="text-[10px] text-slate-400">Cost planning</span>
+                                </div>
                             </div>
-                            <h3 class="font-serif text-xl font-bold text-white tracking-wide">THE BEAUTIFUL PEN</h3>
-                            <p class="text-xs text-blue-400 tracking-[0.2em] uppercase font-semibold mt-1">Integrated Services Limited</p>
-                            <p class="text-xs text-slate-400 mt-4 max-w-xs">Directed by CEO Uthman Baba Mohammed</p>
                         </div>
                     </div>
                 </div>
@@ -209,19 +241,37 @@
                     <span class="text-blue-400 text-xs font-semibold uppercase tracking-widest">Leadership & Commitment</span>
                     <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Building With Precision, Principle, and Reliability</h2>
                     <p class="text-slate-300 text-sm leading-relaxed">
-                        Founded by <strong class="text-white">Uthman Baba Mohammed</strong>, <strong class="text-blue-400">THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED</strong> operates on transparent project management without unexpected extra costs or delays.
+                        Founded by <strong class="text-white">Uthman Baba Mohammed</strong>, <strong class="text-blue-400">THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED</strong> is committed to dependable construction solutions through quality workmanship, responsible project management, transparent pricing and attention to structural integrity.
+                    </p>
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        The company approaches every project by understanding client needs, managing resources responsibly and delivering results that reflect quality, honesty and lasting value.
                     </p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Leadership Section -->
-    <section id="ceo" class="py-16 bg-navy-950 border-t border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-            <span class="text-blue-400 text-xs font-semibold uppercase tracking-widest">Leadership</span>
-            <h2 class="font-serif text-3xl font-bold text-white">Uthman Baba Mohammed</h2>
-            <p class="text-slate-300 text-sm max-w-2xl mx-auto">Founder and Chief Executive Officer, leading transparent project planning, quality execution, and responsive client service.</p>
+    <!-- Delivery Principles -->
+    <section id="ceo" class="py-10 bg-navy-950 border-y border-slate-800">
+        <div class="capability-track max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-slate-800">
+                <div class="px-5 py-4 text-center">
+                    <i class="fa-solid fa-ruler-combined text-blue-400 mb-3"></i>
+                    <p class="text-sm font-bold text-white">Precise Planning</p>
+                </div>
+                <div class="px-5 py-4 text-center">
+                    <i class="fa-solid fa-hard-hat text-blue-400 mb-3"></i>
+                    <p class="text-sm font-bold text-white">Safe Execution</p>
+                </div>
+                <div class="px-5 py-4 text-center">
+                    <i class="fa-solid fa-boxes-stacked text-blue-400 mb-3"></i>
+                    <p class="text-sm font-bold text-white">Quality Materials</p>
+                </div>
+                <div class="px-5 py-4 text-center">
+                    <i class="fa-solid fa-handshake text-blue-400 mb-3"></i>
+                    <p class="text-sm font-bold text-white">Clear Reporting</p>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -232,7 +282,50 @@
                 <span class="text-blue-400 font-semibold text-xs uppercase tracking-widest">Our Work Capabilities</span>
                 <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Full Construction & Building Services</h2>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="services-container"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5" id="services-container"></div>
+            <div class="mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                <span class="rounded-xl border border-slate-800 bg-navy-900 px-3 py-4 text-center text-xs text-slate-300">Project planning</span>
+                <span class="rounded-xl border border-slate-800 bg-navy-900 px-3 py-4 text-center text-xs text-slate-300">Cost estimation</span>
+                <span class="rounded-xl border border-slate-800 bg-navy-900 px-3 py-4 text-center text-xs text-slate-300">Material coordination</span>
+                <span class="rounded-xl border border-slate-800 bg-navy-900 px-3 py-4 text-center text-xs text-slate-300">Quality assurance</span>
+                <span class="rounded-xl border border-slate-800 bg-navy-900 px-3 py-4 text-center text-xs text-slate-300">Site supervision</span>
+                <span class="rounded-xl border border-slate-800 bg-navy-900 px-3 py-4 text-center text-xs text-slate-300">Project delivery</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Company Mission, Vision and Values -->
+    <section class="py-24 bg-navy-900 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div class="lg:col-span-5 rounded-[1.75rem] border border-slate-800 bg-navy-950 p-8 sm:p-10">
+                    <span class="text-blue-400 text-xs font-bold uppercase tracking-[0.25em]">Our purpose</span>
+                    <h2 class="mt-4 font-serif text-3xl font-bold text-white">Mission &amp; Vision</h2>
+                    <div class="mt-8 space-y-7">
+                        <div>
+                            <p class="text-xs uppercase tracking-[0.2em] text-slate-500">Mission</p>
+                            <p class="mt-2 text-sm leading-7 text-slate-300">To provide dependable construction and building services through honest business practices, quality materials, skilled workmanship and responsible project management.</p>
+                        </div>
+                        <div class="border-t border-slate-800 pt-7">
+                            <p class="text-xs uppercase tracking-[0.2em] text-slate-500">Vision</p>
+                            <p class="mt-2 text-sm leading-7 text-slate-300">To become a trusted and respected construction company recognised for durable structures, professional standards and lasting value for clients and communities.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 rounded-[1.75rem] border border-slate-800 bg-navy-950 p-8 sm:p-10">
+                    <span class="text-blue-400 text-xs font-bold uppercase tracking-[0.25em]">Our core values</span>
+                    <h2 class="mt-4 font-serif text-3xl font-bold text-white">Principles behind every project</h2>
+                    <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-800 bg-slate-800">
+                        <div class="bg-navy-950 p-5"><strong class="text-white">Integrity</strong><p class="mt-1 text-xs text-slate-400">Honest pricing and transparent dealings.</p></div>
+                        <div class="bg-navy-950 p-5"><strong class="text-white">Quality</strong><p class="mt-1 text-xs text-slate-400">Dependable materials and workmanship.</p></div>
+                        <div class="bg-navy-950 p-5"><strong class="text-white">Reliability</strong><p class="mt-1 text-xs text-slate-400">Responsible project execution.</p></div>
+                        <div class="bg-navy-950 p-5"><strong class="text-white">Accountability</strong><p class="mt-1 text-xs text-slate-400">Taking ownership of our work.</p></div>
+                        <div class="bg-navy-950 p-5"><strong class="text-white">Professionalism</strong><p class="mt-1 text-xs text-slate-400">Respectful client relationships.</p></div>
+                        <div class="bg-navy-950 p-5"><strong class="text-white">Durability</strong><p class="mt-1 text-xs text-slate-400">Building for long-term value.</p></div>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -266,8 +359,9 @@
 
                 <div class="lg:col-span-5 bg-navy-900 p-6 rounded-2xl border border-slate-800 space-y-6">
                     <div>
-                        <span class="text-xs uppercase text-slate-400 block border-b border-slate-800 pb-3">Estimated Budget Range</span>
+                        <span class="text-xs uppercase text-slate-400 block border-b border-slate-800 pb-3">Indicative Budget</span>
                         <h3 id="estimated-total" class="text-3xl font-extrabold text-blue-400 font-serif mt-4">₦21,450,000</h3>
+                        <p class="mt-3 text-[11px] leading-relaxed text-slate-500">Indicative planning estimate only. Final cost depends on location, drawings, soil conditions, finish level and current material prices.</p>
                     </div>
 
                     <button id="send-whatsapp-quote" class="w-full py-3.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">
@@ -278,27 +372,120 @@
         </div>
     </section>
 
-    <!-- Project Portfolio -->
+    <!-- Project Showcase -->
     <section id="portfolio" class="py-24 bg-navy-950 border-t border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto mb-14 space-y-3">
-                <span class="text-blue-400 font-semibold text-xs uppercase tracking-widest">Project Portfolio</span>
-                <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Building Solutions Across Project Types</h2>
-                <p class="text-slate-400 text-sm">Project photography and verified location details will be published as completed work is documented and approved.</p>
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 mb-12">
+                <div class="max-w-3xl space-y-3">
+                    <span class="text-blue-400 font-semibold text-xs uppercase tracking-[0.28em]">Project showcase</span>
+                    <h2 class="font-serif text-4xl sm:text-5xl font-bold text-white leading-tight">Built for lasting value</h2>
+                    <p class="text-slate-400 text-sm max-w-xl">Our areas of execution include residential homes, building extensions, roofing, boundary walls and renovation works. Project photographs, client references and verified locations will be added as completed work is documented and approved.</p>
+                </div>
+                <a href="#enquiry" class="outline-button inline-flex items-center justify-center gap-3 rounded-xl px-5 py-3 text-sm font-bold text-white hover:border-blue-400 transition-colors">
+                    Discuss a project <i class="fa-solid fa-arrow-right text-blue-400"></i>
+                </a>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                <article class="rounded-2xl overflow-hidden border border-slate-800 bg-navy-900">
-                    <div class="h-52 bg-gradient-to-br from-blue-950 to-slate-900 flex items-center justify-center"><i class="fa-solid fa-house-chimney text-5xl text-blue-400"></i></div>
-                    <div class="p-6"><h3 class="font-serif text-lg font-bold text-white">Residential Construction</h3><p class="text-slate-400 text-xs mt-2">New homes, extensions and structural improvements.</p><a href="#enquiry" class="inline-block mt-4 text-blue-400 text-xs font-bold">Request a quote →</a></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <article class="project-card lg:col-span-7 relative rounded-[1.5rem] overflow-hidden border border-slate-800 group">
+                    <img class="project-card-image absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1400&q=88" alt="Residential construction service">
+                    <div class="project-card-overlay absolute inset-0"></div>
+                    <div class="absolute inset-x-0 bottom-0 p-7 sm:p-9">
+                        <span class="inline-block rounded-full border border-white/15 bg-navy-950/70 px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-blue-300">Residential</span>
+                        <h3 class="mt-4 font-serif text-2xl sm:text-3xl font-bold text-white">Complete home construction</h3>
+                        <p class="mt-2 max-w-lg text-sm text-slate-300">From foundations and structural framing to roofing and finishing.</p>
+                    </div>
                 </article>
-                <article class="rounded-2xl overflow-hidden border border-slate-800 bg-navy-900">
-                    <div class="h-52 bg-gradient-to-br from-slate-900 to-blue-950 flex items-center justify-center"><i class="fa-solid fa-layer-group text-5xl text-blue-400"></i></div>
-                    <div class="p-6"><h3 class="font-serif text-lg font-bold text-white">Roofing &amp; Fencing</h3><p class="text-slate-400 text-xs mt-2">Trusses, roofing sheets, perimeter walls and gates.</p><a href="#enquiry" class="inline-block mt-4 text-blue-400 text-xs font-bold">Discuss this project →</a></div>
+
+                <article class="project-card lg:col-span-5 relative rounded-[1.5rem] overflow-hidden border border-slate-800 group">
+                    <img class="project-card-image absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1000&q=88" alt="Roofing and structural construction service">
+                    <div class="project-card-overlay absolute inset-0"></div>
+                    <div class="absolute inset-x-0 bottom-0 p-7">
+                        <span class="inline-block rounded-full border border-white/15 bg-navy-950/70 px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-blue-300">Structural</span>
+                        <h3 class="mt-4 font-serif text-2xl font-bold text-white">Roofing &amp; framing</h3>
+                        <p class="mt-2 text-sm text-slate-300">Trusses, roofing sheets and durable structural work.</p>
+                    </div>
                 </article>
-                <article class="rounded-2xl overflow-hidden border border-slate-800 bg-navy-900">
-                    <div class="h-52 bg-gradient-to-br from-blue-950 to-slate-950 flex items-center justify-center"><i class="fa-solid fa-screwdriver-wrench text-5xl text-blue-400"></i></div>
-                    <div class="p-6"><h3 class="font-serif text-lg font-bold text-white">Renovation &amp; Restoration</h3><p class="text-slate-400 text-xs mt-2">Interior upgrades, repairs and general renovation works.</p><a href="#enquiry" class="inline-block mt-4 text-blue-400 text-xs font-bold">Start an enquiry →</a></div>
+
+                <article class="project-card lg:col-span-4 relative rounded-[1.5rem] overflow-hidden border border-slate-800 group">
+                    <img class="project-card-image absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=88" alt="Boundary wall and fencing construction">
+                    <div class="project-card-overlay absolute inset-0"></div>
+                    <div class="absolute inset-x-0 bottom-0 p-7">
+                        <span class="inline-block rounded-full border border-white/15 bg-navy-950/70 px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-blue-300">Enclosures</span>
+                        <h3 class="mt-4 font-serif text-xl font-bold text-white">Fencing &amp; boundary walls</h3>
+                    </div>
                 </article>
+
+                <article class="project-card lg:col-span-4 relative rounded-[1.5rem] overflow-hidden border border-slate-800 group">
+                    <img class="project-card-image absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=900&q=88" alt="Interior renovation project">
+                    <div class="project-card-overlay absolute inset-0"></div>
+                    <div class="absolute inset-x-0 bottom-0 p-7">
+                        <span class="inline-block rounded-full border border-white/15 bg-navy-950/70 px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-blue-300">Renovation</span>
+                        <h3 class="mt-4 font-serif text-xl font-bold text-white">Interior improvements</h3>
+                    </div>
+                </article>
+
+                <article class="project-card lg:col-span-4 relative rounded-[1.5rem] overflow-hidden border border-slate-800 group">
+                    <img class="project-card-image absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=88" alt="Building project planning and delivery">
+                    <div class="project-card-overlay absolute inset-0"></div>
+                    <div class="absolute inset-x-0 bottom-0 p-7">
+                        <span class="inline-block rounded-full border border-white/15 bg-navy-950/70 px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-blue-300">Delivery</span>
+                        <h3 class="mt-4 font-serif text-xl font-bold text-white">Cost-controlled execution</h3>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- Why Work With Us -->
+    <section class="py-20 bg-navy-950 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                <div class="lg:col-span-5 space-y-4">
+                    <span class="text-blue-400 text-xs font-bold uppercase tracking-[0.28em]">Why work with us</span>
+                    <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">A construction investment handled with care</h2>
+                    <p class="text-sm leading-7 text-slate-400">THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED understands that construction is a significant investment. We prioritise clear estimates, transparent communication and responsible material management.</p>
+                </div>
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-calculator text-blue-400"></i><h3 class="mt-3 font-bold text-white">Clear Cost Planning</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">Understand the scope, requirements and budget before work begins.</p></div>
+                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-comments text-blue-400"></i><h3 class="mt-3 font-bold text-white">Transparent Communication</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">Stay informed through direct, responsive project conversations.</p></div>
+                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-clipboard-check text-blue-400"></i><h3 class="mt-3 font-bold text-white">Quality-Focused Execution</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">Coordinate workmanship and materials around agreed requirements.</p></div>
+                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-user-tie text-blue-400"></i><h3 class="mt-3 font-bold text-white">Direct Leadership Oversight</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">Benefit from founder-led planning and project accountability.</p></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Project Process -->
+    <section class="py-20 bg-navy-900 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+                <div class="lg:col-span-4 space-y-4">
+                    <span class="text-blue-400 text-xs uppercase tracking-[0.28em] font-bold">How we work</span>
+                    <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">A clear path from idea to handover</h2>
+                </div>
+                <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-800 bg-slate-800">
+                    <div class="bg-navy-950 p-6">
+                        <span class="text-blue-400 font-serif text-2xl">01</span>
+                        <h3 class="mt-3 text-white font-bold">Consultation</h3>
+                        <p class="mt-2 text-sm text-slate-400">We clarify your goals, site conditions, budget and delivery priorities.</p>
+                    </div>
+                    <div class="bg-navy-950 p-6">
+                        <span class="text-blue-400 font-serif text-2xl">02</span>
+                        <h3 class="mt-3 text-white font-bold">Planning</h3>
+                        <p class="mt-2 text-sm text-slate-400">Scope, specifications and a practical cost estimate are agreed before work begins.</p>
+                    </div>
+                    <div class="bg-navy-950 p-6">
+                        <span class="text-blue-400 font-serif text-2xl">03</span>
+                        <h3 class="mt-3 text-white font-bold">Construction</h3>
+                        <p class="mt-2 text-sm text-slate-400">The project is coordinated, inspected and reported through every key stage.</p>
+                    </div>
+                    <div class="bg-navy-950 p-6">
+                        <span class="text-blue-400 font-serif text-2xl">04</span>
+                        <h3 class="mt-3 text-white font-bold">Handover</h3>
+                        <p class="mt-2 text-sm text-slate-400">Final checks are completed and the result is delivered with clear documentation.</p>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
@@ -348,6 +535,11 @@
             </form>
         </div>
     </section>
+
+    <a href="https://wa.me/2348133059491?text=Hello%20CEO%20Uthman%20Baba%20Mohammed%2C%20I%20would%20like%20to%20discuss%20a%20construction%20project" target="_blank" rel="noopener noreferrer" aria-label="Contact us on WhatsApp" class="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_12px_40px_rgba(16,185,129,.35)] hover:bg-emerald-500 sm:h-auto sm:w-auto sm:px-5 sm:py-3 sm:gap-2">
+        <i class="fa-brands fa-whatsapp text-2xl"></i>
+        <span class="hidden text-sm font-bold sm:inline">WhatsApp</span>
+    </a>
 
     <!-- Multi-Column Enterprise Footer -->
     <footer id="contact" class="bg-navy-950 border-t border-slate-800 pt-16 pb-12 text-slate-400 text-xs">
@@ -422,7 +614,8 @@
         const servicesData = [
             { title: 'Residential Building', icon: 'fa-house-chimney', desc: 'Complete home building from foundation to bricklaying.' },
             { title: 'Roofing & Truss Work', icon: 'fa-layer-group', desc: 'Durable timber trusses and leak-proof roofing sheets.' },
-            { title: 'Boundary Wall Fencing', icon: 'fa-border-all', desc: 'Strong blockwork perimeter fencing with gate pillars.' }
+            { title: 'Boundary Wall Fencing', icon: 'fa-border-all', desc: 'Strong blockwork perimeter fencing with gate pillars.' },
+            { title: 'Renovation & Restoration', icon: 'fa-screwdriver-wrench', desc: 'Building repairs, interior improvements and general restoration.' }
         ];
 
         const servicesContainer = document.getElementById('services-container');
@@ -482,6 +675,8 @@
 
         mobileMenuBtn.addEventListener('click', () => {
             mobileMenu.classList.toggle('hidden');
+            const isOpen = !mobileMenu.classList.contains('hidden');
+            mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
         });
 
         document.querySelectorAll('.mobile-link').forEach(link => {
@@ -511,7 +706,11 @@
                 status.className = 'text-sm text-emerald-400';
                 this.reset();
             } catch (error) {
-                status.textContent = error.message || 'Unable to submit. Please call or WhatsApp us.';
+                if (error instanceof TypeError) {
+                    status.textContent = 'Unable to reach the server. Please try again or contact us on WhatsApp.';
+                } else {
+                    status.textContent = error.message || 'Unable to submit. Please call or WhatsApp us.';
+                }
                 status.className = 'text-sm text-red-400';
             } finally {
                 submitButton.disabled = false;
