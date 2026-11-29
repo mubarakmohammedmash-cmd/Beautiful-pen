@@ -24,6 +24,23 @@ func TestHandleHealth(t *testing.T) {
 	}
 }
 
+func TestServeOpenGraphImage(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/og-image.jpg", nil)
+	rec := httptest.NewRecorder()
+
+	serveStaticFile("frontend/og-image.jpg", "image/jpeg")(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("got status %d, want %d", rec.Code, http.StatusOK)
+	}
+	if got := rec.Header().Get("Content-Type"); got != "image/jpeg" {
+		t.Fatalf("got content type %q, want image/jpeg", got)
+	}
+	if rec.Body.Len() == 0 {
+		t.Fatal("expected Open Graph image response body")
+	}
+}
+
 func TestHandleContactRejectsInvalidRequests(t *testing.T) {
 	tests := []struct {
 		name        string

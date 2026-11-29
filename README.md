@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-- `frontend/` — HTML website, favicon, robots.txt and sitemap.xml
+- `frontend/` — HTML website, logos, Open Graph preview image, robots.txt and sitemap.xml
 - `backend/` — Go HTTP server, API, Formspree email delivery and `.env.example`
 - `backend/data/` — private enquiry submissions (`submissions.jsonl`)
 
@@ -44,6 +44,10 @@ The repository includes a `render.yaml` Blueprint for deploying the website and 
 Render supplies the `PORT` environment variable automatically. The Formspree endpoint is currently configured in the application, so no additional Render environment variables are required. If you change the Formspree form, update `FormspreeEndpoint` in `backend/main.go` and redeploy.
 
 The free web service may spin down after inactivity, so its first request after a quiet period can take longer. Files written to the service's local filesystem, including `backend/data/submissions.jsonl`, are not persistent across redeploys or restarts. Formspree is the enquiry delivery mechanism; use persistent storage if retaining those local submission records is required.
+
+## Website Estimator
+
+The estimator in `frontend/index.html` provides a planning range based on project area, finish level and the configured per-square-metre rate. These rates are not live market prices and should be checked against current material costs before being relied on. Fencing and renovation request a direct quote until confirmed rates are added to `projectRatesPerSqm`; a `null` rate keeps a service in quote-only mode.
 
 ## Email Setup
 

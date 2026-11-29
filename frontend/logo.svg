@@ -10,9 +10,9 @@
     <path d="M18 104h88" stroke="#d4af37" stroke-width="4" stroke-linecap="round"/>
   </g>
   <g transform="translate(166 34)" fill="#fff">
-    <text x="0" y="32" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="700" letter-spacing="1">THE BEAUTIFUL PEN</text>
+    <text x="0" y="32" font-family="Georgia, 'Times New Roman', serif" font-size="23" font-weight="700" letter-spacing="0.5">THE BEAUTIFUL PEN</text>
     <rect y="44" width="430" height="2" fill="#d4af37"/>
-    <text x="0" y="69" fill="#d4af37" font-family="Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="2">INTEGRATED SERVICES LIMITED</text>
+    <text x="0" y="69" fill="#d4af37" font-family="Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1">INTEGRATED SERVICES LIMITED</text>
     <text x="0" y="101" fill="#cbd5e1" font-family="Georgia, 'Times New Roman', serif" font-size="16" font-style="italic">Solid Building. Honest Work. Built To Last.</text>
   </g>
 </svg>

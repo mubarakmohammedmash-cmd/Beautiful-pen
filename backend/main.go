@@ -17,11 +17,14 @@ import (
 )
 
 type ContactRequest struct {
-	Name    string `json:"name"`
-	Email   string `json:"email"`
-	Phone   string `json:"phone"`
-	Subject string `json:"subject"`
-	Message string `json:"message"`
+	Name            string `json:"name"`
+	Email           string `json:"email"`
+	Phone           string `json:"phone"`
+	Location        string `json:"location"`
+	Subject         string `json:"subject"`
+	Budget          string `json:"budget"`
+	PreferredContact string `json:"preferredContact"`
+	Message         string `json:"message"`
 }
 
 type APIResponse struct {
@@ -56,7 +59,9 @@ func main() {
 	mux.HandleFunc("/api/contact", handleContact)
 	mux.HandleFunc("/api/health", handleHealth)
 	mux.HandleFunc("/favicon.svg", serveStaticFile("frontend/favicon.svg", "image/svg+xml"))
+	mux.HandleFunc("/favicon.png", serveStaticFile("frontend/favicon.png", "image/png"))
 	mux.HandleFunc("/logo.svg", serveStaticFile("frontend/logo.svg", "image/svg+xml"))
+	mux.HandleFunc("/og-image.jpg", serveStaticFile("frontend/og-image.jpg", "image/jpeg"))
 	mux.HandleFunc("/sitemap.xml", serveStaticFile("frontend/sitemap.xml", "application/xml"))
 	mux.HandleFunc("/robots.txt", serveStaticFile("frontend/robots.txt", "text/plain"))
 
@@ -142,7 +147,10 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 	req.Name = strings.TrimSpace(req.Name)
 	req.Email = strings.TrimSpace(req.Email)
 	req.Phone = strings.TrimSpace(req.Phone)
+	req.Location = strings.TrimSpace(req.Location)
 	req.Subject = strings.TrimSpace(req.Subject)
+	req.Budget = strings.TrimSpace(req.Budget)
+	req.PreferredContact = strings.TrimSpace(req.PreferredContact)
 	req.Message = strings.TrimSpace(req.Message)
 
 	if req.Name == "" || req.Phone == "" || req.Message == "" {
@@ -150,9 +158,21 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Name, phone number and message are required."})
 		return
 	}
-	if len(req.Name) > 100 || len(req.Message) > 5000 || len(req.Subject) > 200 || len(req.Phone) > 30 {
+	if len(req.Name) > 100 || len(req.Message) > 5000 || len(req.Subject) > 200 || len(req.Phone) > 30 ||
+		len(req.Location) > 200 || len(req.Budget) > 100 {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "One or more fields are too long."})
+		return
+	}
+	if req.PreferredContact != "" && req.PreferredContact != "phone" &&
+		req.PreferredContact != "whatsapp" && req.PreferredContact != "email" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Please choose a valid preferred contact method."})
+		return
+	}
+	if req.PreferredContact == "email" && req.Email == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Please provide an email address for email contact."})
 		return
 	}
 	if req.Email != "" {
@@ -170,8 +190,9 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for name, value := range map[string]string{
-		"name": req.Name, "email": req.Email, "phone": req.Phone,
-		"subject": req.Subject, "message": req.Message,
+		"name": req.Name, "email": req.Email, "phone": req.Phone, "location": req.Location,
+		"subject": req.Subject, "budget": req.Budget, "preferred contact": req.PreferredContact,
+		"message": req.Message,
 	} {
 		if strings.ContainsRune(value, '\x00') ||
 			strings.Contains(value, "\r") ||
@@ -192,7 +213,7 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := dispatchEmail(req.Name, req.Email, req.Phone, req.Subject, req.Message); err != nil {
+	if err := dispatchEmail(req.Name, req.Email, req.Phone, req.Subject, formatContactMessage(req)); err != nil {
 		log.Printf("[EMAIL ERROR] %v", err)
 		w.WriteHeader(http.StatusBadGateway)
 		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Your enquiry was received, but email delivery is temporarily unavailable."})
@@ -200,7 +221,26 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(APIResponse{Success: true, Message: "Thank you! Your enquiry has been sent successfully."})
+	contactMethod := req.PreferredContact
+	if contactMethod == "" {
+		contactMethod = "your preferred contact method"
+	}
+	json.NewEncoder(w).Encode(APIResponse{Success: true, Message: "Thank you! Your enquiry was submitted successfully. We will contact you via " + contactMethod + "."})
+}
+
+func formatContactMessage(req ContactRequest) string {
+	var details []string
+	if req.Location != "" {
+		details = append(details, "Project location: "+req.Location)
+	}
+	if req.Budget != "" {
+		details = append(details, "Estimated budget: "+req.Budget)
+	}
+	if req.PreferredContact != "" {
+		details = append(details, "Preferred contact method: "+req.PreferredContact)
+	}
+	details = append(details, "Project description: "+req.Message)
+	return strings.Join(details, "\n")
 }
 
 func handleHealth(w http.ResponseWriter, r *http.Request) {
