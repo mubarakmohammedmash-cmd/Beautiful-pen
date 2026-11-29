@@ -29,6 +29,22 @@ Run:
 ./backend/server
 ```
 
+## Deploy to Render
+
+The repository includes a `render.yaml` Blueprint for deploying the website and Go API together as one web service.
+
+1. Push this repository to GitHub (or make sure your latest changes are pushed).
+2. Sign in to [Render](https://render.com/) and choose **New +** → **Blueprint**.
+3. Connect your GitHub account if prompted, then select this repository and the branch you want to deploy.
+4. Render will detect `render.yaml`. Review the service settings and choose **Apply** to create and deploy the `beautiful-pen` service.
+5. Wait for the deploy to finish. Open the `onrender.com` URL shown on the service page.
+6. Confirm the site loads, then check `https://YOUR-SERVICE.onrender.com/api/health`. A healthy service returns `{"success":true,"message":"Backend online"}`.
+7. Test the enquiry form. The server sends enquiries to the configured Formspree form; verify that form is active and its recipient email is confirmed in Formspree.
+
+Render supplies the `PORT` environment variable automatically. The Formspree endpoint is currently configured in the application, so no additional Render environment variables are required. If you change the Formspree form, update `FormspreeEndpoint` in `backend/main.go` and redeploy.
+
+The free web service may spin down after inactivity, so its first request after a quiet period can take longer. Files written to the service's local filesystem, including `backend/data/submissions.jsonl`, are not persistent across redeploys or restarts. Formspree is the enquiry delivery mechanism; use persistent storage if retaining those local submission records is required.
+
 ## Email Setup
 
 The enquiry form sends submissions through Formspree:
