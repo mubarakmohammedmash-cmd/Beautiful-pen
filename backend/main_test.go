@@ -41,6 +41,35 @@ func TestServeOpenGraphImage(t *testing.T) {
 	}
 }
 
+func TestServeBrandImages(t *testing.T) {
+	assets := []struct {
+		urlPath     string
+		filePath    string
+		contentType string
+	}{
+		{"/images/logo.png", "frontend/images/logo.png", "image/png"},
+		{"/images/favicon.png", "frontend/images/favicon.png", "image/png"},
+		{"/images/og-image.jpg", "frontend/images/og-image.jpg", "image/jpeg"},
+		{"/favicon.png", "frontend/favicon.png", "image/png"},
+	}
+
+	for _, asset := range assets {
+		req := httptest.NewRequest(http.MethodGet, asset.urlPath, nil)
+		rec := httptest.NewRecorder()
+		serveStaticFile(asset.filePath, asset.contentType)(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: got status %d, want %d", asset.urlPath, rec.Code, http.StatusOK)
+		}
+		if got := rec.Header().Get("Content-Type"); got != asset.contentType {
+			t.Fatalf("%s: got content type %q, want %q", asset.urlPath, got, asset.contentType)
+		}
+		if rec.Body.Len() == 0 {
+			t.Fatalf("%s: expected non-empty response body", asset.urlPath)
+		}
+	}
+}
+
 func TestHandleContactRejectsInvalidRequests(t *testing.T) {
 	tests := []struct {
 		name        string

@@ -62,6 +62,9 @@ func main() {
 	mux.HandleFunc("/favicon.png", serveStaticFile("frontend/favicon.png", "image/png"))
 	mux.HandleFunc("/logo.svg", serveStaticFile("frontend/logo.svg", "image/svg+xml"))
 	mux.HandleFunc("/og-image.jpg", serveStaticFile("frontend/og-image.jpg", "image/jpeg"))
+	mux.HandleFunc("/images/logo.png", serveStaticFile("frontend/images/logo.png", "image/png"))
+	mux.HandleFunc("/images/favicon.png", serveStaticFile("frontend/images/favicon.png", "image/png"))
+	mux.HandleFunc("/images/og-image.jpg", serveStaticFile("frontend/images/og-image.jpg", "image/jpeg"))
 	mux.HandleFunc("/sitemap.xml", serveStaticFile("frontend/sitemap.xml", "application/xml"))
 	mux.HandleFunc("/robots.txt", serveStaticFile("frontend/robots.txt", "text/plain"))
 

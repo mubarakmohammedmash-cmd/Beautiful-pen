@@ -11,7 +11,7 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="The Beautiful Pen Integrated Services Limited">
     <meta property="og:description" content="Integrated construction and technical services. Penning Elegance to Reality.">
-    <meta property="og:image" content="https://beautiful-pen.onrender.com/og-image.jpg">
+    <meta property="og:image" content="https://beautiful-pen.onrender.com/images/og-image.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/jpeg">
@@ -19,7 +19,7 @@
     <meta property="og:locale" content="en_NG">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="canonical" href="https://beautiful-pen.onrender.com/">
-    <link rel="icon" href="/favicon.png" type="image/png">
+    <link rel="icon" type="image/png" href="images/favicon.png">
     <script type="application/ld+json">
         {
             "@context": "https://schema.org",
@@ -64,11 +64,15 @@
                 extend: {
                     colors: {
                         navy: {
-                            950: '#030712',
-                            900: '#0a1128',
-                            800: '#101f42',
-                            700: '#1c2d5a',
-                            accent: '#2563eb'
+                            950: '#0b0b0b',
+                            900: '#141414',
+                            800: '#1f1f1f',
+                            700: '#2d2d2d',
+                            accent: '#c9a227'
+                        },
+                        brand: {
+                            black: '#0b0b0b',
+                            gold: '#c9a227'
                         }
                     },
                     fontFamily: {
@@ -80,16 +84,24 @@
         }
     </script>
     <style>
+        :root {
+            --brand-black: #0b0b0b;
+            --brand-gold: #c9a227;
+        }
         html { scroll-behavior: smooth; }
-        body { overflow-x: hidden; }
+        body { overflow-x: hidden; background-color: var(--brand-black); }
+        .tagline { color: var(--brand-gold); font-style: italic; letter-spacing: .02em; }
+        .btn { background: var(--brand-black); color: #fff; border: 1px solid var(--brand-gold); transition: background-color 150ms ease, color 150ms ease; }
+        .btn:hover { background: var(--brand-gold); color: var(--brand-black); }
+        .eyebrow { color: var(--brand-gold); }
         .navy-pattern {
-            background-color: #030712;
-            background-image: radial-gradient(rgba(37, 99, 235, 0.15) 1px, transparent 0);
+            background-color: #0b0b0b;
+            background-image: radial-gradient(rgba(201, 162, 39, 0.14) 1px, transparent 0);
             background-size: 28px 28px;
         }
         .hero-grid {
             background-image:
-                linear-gradient(rgba(3, 7, 18, 0.72), rgba(3, 7, 18, 0.96)),
+                linear-gradient(rgba(11, 11, 11, 0.76), rgba(11, 11, 11, 0.96)),
                 url("https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1200&q=75");
             background-position: center;
             background-size: cover;
@@ -98,11 +110,11 @@
             content: "";
             position: absolute;
             inset: 0;
-            background: linear-gradient(90deg, rgba(3, 7, 18, 0.78) 0%, rgba(3, 7, 18, 0.25) 60%, rgba(3, 7, 18, 0.7) 100%);
+            background: linear-gradient(90deg, rgba(11, 11, 11, 0.82) 0%, rgba(11, 11, 11, 0.28) 60%, rgba(11, 11, 11, 0.74) 100%);
             pointer-events: none;
         }
         .hero-image {
-            background-image: linear-gradient(180deg, transparent 45%, rgba(3, 7, 18, 0.92) 100%), url("https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=900&q=75");
+            background-image: linear-gradient(180deg, transparent 45%, rgba(11, 11, 11, 0.94) 100%), url("https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=900&q=75");
             background-position: center;
             background-size: cover;
         }
@@ -112,12 +124,12 @@
         }
         .project-card:hover .project-card-image { transform: scale(1.055); }
         .project-card-overlay {
-            background: linear-gradient(180deg, transparent 10%, rgba(3, 7, 18, 0.18) 45%, rgba(3, 7, 18, 0.98) 100%);
+            background: linear-gradient(180deg, transparent 10%, rgba(11, 11, 11, 0.18) 45%, rgba(11, 11, 11, 0.98) 100%);
         }
         .capability-track {
             mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
         }
-        .outline-button { box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.28); }
+        .outline-button { box-shadow: inset 0 0 0 1px rgba(201, 162, 39, 0.35); }
         .text-silver-gradient {
             background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #94a3b8 100%);
             -webkit-background-clip: text;
@@ -125,38 +137,38 @@
             -webkit-text-fill-color: transparent;
         }
         .glass-card {
-            background: rgba(10, 17, 40, 0.85);
+            background: rgba(20, 20, 20, 0.85);
             backdrop-filter: blur(16px);
-            border: 1px solid rgba(226, 232, 240, 0.12);
+            border: 1px solid rgba(201, 162, 39, 0.16);
         }
         ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #030712; }
-        ::-webkit-scrollbar-thumb { background: #101f42; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #2563eb; }
+        ::-webkit-scrollbar-track { background: #0b0b0b; }
+        ::-webkit-scrollbar-thumb { background: #1f1f1f; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #c9a227; }
     </style>
 </head>
-<body id="top" class="bg-navy-950 text-slate-100 font-sans antialiased selection:bg-blue-600 selection:text-white">
+<body id="top" class="bg-navy-950 text-slate-100 font-sans antialiased selection:bg-[#c9a227] selection:text-[#0b0b0b]">
 
     <!-- Header Navigation -->
     <header id="main-header" class="fixed top-0 left-0 right-0 z-50 bg-navy-950/90 backdrop-blur-md border-b border-slate-800/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-20">
                 
-                <a href="#top" class="flex items-center gap-3 group" aria-label="The Beautiful Pen home">
-                    <img src="/logo.svg" alt="The Beautiful Pen Integrated Services Limited" class="h-12 w-auto object-contain" width="232" height="60">
+                <a href="#top" class="brand inline-flex items-center rounded-xl bg-white px-3 py-1.5 shadow-sm border border-[#c9a227]/40" aria-label="The Beautiful Pen home">
+                    <img src="images/logo.png" alt="The Beautiful Pen Integrated Services Limited logo" height="56" style="height:56px;width:auto;display:block">
                 </a>
 
                 <nav class="hidden xl:flex items-center space-x-7 text-xs sm:text-sm font-medium text-slate-300">
-                    <a href="#about" class="hover:text-blue-400 transition-colors">About Us</a>
-                    <a href="#credentials" class="hover:text-blue-400 transition-colors">Credentials</a>
-                    <a href="#ceo" class="hover:text-blue-400 transition-colors">Leadership</a>
-                    <a href="#services" class="hover:text-blue-400 transition-colors">Services</a>
-                    <a href="#team" class="hover:text-blue-400 transition-colors">Team</a>
-                    <a href="#estimator" class="hover:text-blue-400 transition-colors">Cost Estimator</a>
-                    <a href="#faq" class="hover:text-blue-400 transition-colors">FAQ</a>
-                    <a href="#testimonials" class="hover:text-blue-400 transition-colors">Testimonials</a>
-                    <a href="#portfolio" class="hover:text-blue-400 transition-colors">Portfolio</a>
-                    <a href="#contact" class="hover:text-blue-400 transition-colors">Contact</a>
+                    <a href="#about" class="hover:text-[#c9a227] transition-colors">About Us</a>
+                    <a href="#credentials" class="hover:text-[#c9a227] transition-colors">Credentials</a>
+                    <a href="#ceo" class="hover:text-[#c9a227] transition-colors">Leadership</a>
+                    <a href="#services" class="hover:text-[#c9a227] transition-colors">Services</a>
+                    <a href="#team" class="hover:text-[#c9a227] transition-colors">Team</a>
+                    <a href="#estimator" class="hover:text-[#c9a227] transition-colors">Cost Estimator</a>
+                    <a href="#faq" class="hover:text-[#c9a227] transition-colors">FAQ</a>
+                    <a href="#testimonials" class="hover:text-[#c9a227] transition-colors">Testimonials</a>
+                    <a href="#portfolio" class="hover:text-[#c9a227] transition-colors">Portfolio</a>
+                    <a href="#contact" class="hover:text-[#c9a227] transition-colors">Contact</a>
                 </nav>
 
                 <div class="flex items-center space-x-3">
@@ -164,7 +176,7 @@
                         <i class="fa-brands fa-whatsapp text-sm"></i>
                         <span>WhatsApp CEO</span>
                     </a>
-                    <a href="tel:08133059491" class="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-600/20">
+                    <a href="tel:08133059491" class="btn hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-bold text-xs shadow-md">
                         <i class="fa-solid fa-phone text-xs"></i>
                         <span>08133059491</span>
                     </a>
@@ -195,8 +207,8 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                 
                 <div class="lg:col-span-7 space-y-8 text-center lg:text-left">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-900/50 border border-blue-500/30 text-blue-300 text-xs font-semibold tracking-wider uppercase">
-                        <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#c9a227]/15 border border-[#c9a227]/40 eyebrow text-xs font-semibold tracking-wider uppercase">
+                        <span class="w-2 h-2 rounded-full bg-[#c9a227] animate-pulse"></span>
                         Founded By Uthman Baba Mohammed
                     </div>
 
@@ -204,11 +216,11 @@
                         Solid Building. Honest Work. Built To Last.
                     </h1>
 
-                    <p class="text-amber-300 text-lg sm:text-xl font-serif font-bold tracking-wide">Penning Elegance to Reality.</p>
+                    <p class="tagline text-lg sm:text-xl font-serif font-semibold">Penning elegance to reality.</p>
                     <div class="space-y-4 text-slate-300 text-sm sm:text-base max-w-2xl mx-auto lg:mx-0 leading-relaxed font-light">
                         <p>At <strong class="text-white font-medium">THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED</strong>, we provide integrated building, construction and technical solutions designed to turn ideas into functional, durable and dependable results.</p>
                         <p>From building plans and construction to electrical installations, renovation, project supervision and cost estimation, we approach every project with professionalism, attention to detail and a commitment to quality.</p>
-                        <p class="text-amber-300 font-semibold">Our corporate motto is: Penning Elegance to Reality.</p>
+                        <p class="tagline font-semibold">Our corporate motto is: Penning elegance to reality.</p>
                     </div>
 
                     <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
@@ -216,17 +228,17 @@
                             <i class="fa-brands fa-whatsapp text-lg"></i>
                             <span>Chat With CEO on WhatsApp</span>
                         </a>
-                        <a href="#estimator" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-semibold text-base border border-slate-700 flex items-center justify-center gap-3">
-                            <i class="fa-solid fa-calculator text-blue-400"></i>
+                        <a href="#estimator" class="btn group w-full sm:w-auto px-8 py-4 rounded-xl font-semibold text-base flex items-center justify-center gap-3">
+                            <i class="fa-solid fa-calculator text-[#c9a227] group-hover:text-[#0b0b0b]"></i>
                             <span>Calculate Project Cost</span>
                         </a>
                     </div>
                 </div>
 
                 <div class="lg:col-span-5 relative">
-                    <div class="hero-image relative h-[500px] rounded-[2rem] overflow-hidden border border-white/15 shadow-[0_30px_100px_rgba(0,0,0,.55)]">
+                    <div class="hero-image relative h-[500px] rounded-[2rem] overflow-hidden border border-[#c9a227]/25 shadow-[0_30px_100px_rgba(0,0,0,.55)]">
                         <div class="absolute inset-x-0 bottom-0 p-7">
-                            <p class="text-xs uppercase tracking-[0.25em] text-blue-300 font-bold">Building with purpose</p>
+                            <p class="eyebrow text-xs uppercase tracking-[0.25em] font-bold">Building with purpose</p>
                             <div class="mt-5 grid grid-cols-3 gap-3">
                                 <div class="rounded-xl border border-white/10 bg-navy-950/80 backdrop-blur-md p-3 text-center">
                                     <strong class="block text-lg text-white">8</strong>
@@ -256,24 +268,24 @@
                 <div class="lg:col-span-5">
                     <div class="p-8 rounded-3xl bg-navy-950 border border-slate-800 shadow-2xl space-y-6">
                         <div class="flex items-center gap-4">
-                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-navy-800 flex items-center justify-center text-2xl text-white font-bold font-serif">
+                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#c9a227] to-[#0b0b0b] border border-[#c9a227]/40 flex items-center justify-center text-2xl text-white font-bold font-serif">
                                 UM
                             </div>
                             <div>
                                 <h3 class="text-xl font-bold text-white font-serif">Uthman Baba Mohammed</h3>
-                                <p class="text-xs text-blue-400 font-semibold uppercase">Founder & Chief Executive Officer</p>
+                                <p class="text-xs eyebrow font-semibold uppercase">Founder & Chief Executive Officer</p>
                             </div>
                         </div>
 
-                        <p class="text-amber-300 text-sm font-serif font-bold">Penning Elegance to Reality.</p>
+                        <p class="tagline text-sm font-serif font-bold">Penning elegance to reality.</p>
 
                         <div class="space-y-3 pt-4 border-t border-slate-800 text-xs">
-                            <a href="tel:08133059491" class="flex items-center gap-3 p-3 rounded-xl bg-navy-900 border border-slate-800">
-                                <i class="fa-solid fa-phone text-blue-400"></i>
+                            <a href="tel:08133059491" class="flex items-center gap-3 p-3 rounded-xl bg-navy-900 border border-slate-800 hover:border-[#c9a227]/50 transition-colors">
+                                <i class="fa-solid fa-phone eyebrow"></i>
                                 <span class="text-slate-300">Direct Phone: <strong class="text-white">08133059491</strong></span>
                             </a>
-                            <a href="mailto:muthman465@gmail.com" class="flex items-center gap-3 p-3 rounded-xl bg-navy-900 border border-slate-800">
-                                <i class="fa-solid fa-envelope text-blue-400"></i>
+                            <a href="mailto:muthman465@gmail.com" class="flex items-center gap-3 p-3 rounded-xl bg-navy-900 border border-slate-800 hover:border-[#c9a227]/50 transition-colors">
+                                <i class="fa-solid fa-envelope eyebrow"></i>
                                 <span class="text-slate-300">Direct Email: <strong class="text-white">muthman465@gmail.com</strong></span>
                             </a>
                         </div>
@@ -281,7 +293,7 @@
                 </div>
 
                 <div class="lg:col-span-7 space-y-6">
-                    <span class="text-blue-400 text-xs font-semibold uppercase tracking-widest">About Us</span>
+                    <span class="eyebrow text-xs font-semibold uppercase tracking-widest">About Us</span>
                     <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Integrated Construction &amp; Technical Services</h2>
                     <div class="space-y-4 text-slate-300 text-sm leading-relaxed">
                         <p><strong class="text-white">THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED</strong> is a construction and integrated technical services company committed to providing dependable solutions in building construction, building plan development, electrical installation, renovation, project supervision and related services.</p>
@@ -298,12 +310,12 @@
     <section id="credentials" class="py-16 bg-navy-950 border-t border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center max-w-3xl mx-auto mb-10 space-y-3">
-                <span class="text-blue-400 font-semibold text-xs uppercase tracking-widest">Registered &amp; Verifiable</span>
+                <span class="eyebrow font-semibold text-xs uppercase tracking-widest">Registered &amp; Verifiable</span>
                 <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">A Duly Registered Nigerian Company</h2>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <article class="rounded-2xl border border-slate-800 bg-navy-900 p-6">
-                    <h3 class="font-serif text-xl font-bold text-amber-300">RC 9748193</h3>
+                    <h3 class="font-serif text-xl font-bold eyebrow">RC 9748193</h3>
                     <p class="mt-3 text-sm leading-relaxed text-slate-400">Registered with the Corporate Affairs Commission (CAC) as a private company limited by shares.</p>
                 </article>
                 <article class="rounded-2xl border border-slate-800 bg-navy-900 p-6">
@@ -313,7 +325,7 @@
                 <article class="rounded-2xl border border-slate-800 bg-navy-900 p-6">
                     <h3 class="font-serif text-xl font-bold text-white">Verify the Company</h3>
                     <p class="mt-3 text-sm leading-relaxed text-slate-400">Search “The Beautiful Pen Integrated Services Limited” or RC 9748193 on the CAC public search portal.</p>
-                    <a class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-300 hover:text-blue-200" href="https://search.cac.gov.ng/" target="_blank" rel="noopener noreferrer">Open CAC public search <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i></a>
+                    <a class="mt-4 inline-flex items-center gap-2 text-sm font-semibold eyebrow hover:text-amber-200" href="https://search.cac.gov.ng/" target="_blank" rel="noopener noreferrer">Open CAC public search <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i></a>
                 </article>
             </div>
         </div>
@@ -324,19 +336,19 @@
         <div class="capability-track max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-slate-800">
                 <div class="px-5 py-4 text-center">
-                    <i class="fa-solid fa-ruler-combined text-blue-400 mb-3"></i>
+                    <i class="fa-solid fa-ruler-combined eyebrow mb-3"></i>
                     <p class="text-sm font-bold text-white">Precise Planning</p>
                 </div>
                 <div class="px-5 py-4 text-center">
-                    <i class="fa-solid fa-hard-hat text-blue-400 mb-3"></i>
+                    <i class="fa-solid fa-hard-hat eyebrow mb-3"></i>
                     <p class="text-sm font-bold text-white">Safe Execution</p>
                 </div>
                 <div class="px-5 py-4 text-center">
-                    <i class="fa-solid fa-boxes-stacked text-blue-400 mb-3"></i>
+                    <i class="fa-solid fa-boxes-stacked eyebrow mb-3"></i>
                     <p class="text-sm font-bold text-white">Quality Materials</p>
                 </div>
                 <div class="px-5 py-4 text-center">
-                    <i class="fa-solid fa-handshake text-blue-400 mb-3"></i>
+                    <i class="fa-solid fa-handshake eyebrow mb-3"></i>
                     <p class="text-sm font-bold text-white">Clear Reporting</p>
                 </div>
             </div>
@@ -347,61 +359,61 @@
     <section id="services" class="py-24 bg-navy-950 border-t border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center max-w-3xl mx-auto mb-16 space-y-3">
-                <span class="text-blue-400 font-semibold text-xs uppercase tracking-widest">What We Do</span>
+                <span class="eyebrow font-semibold text-xs uppercase tracking-widest">What We Do</span>
                 <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Our Construction Services</h2>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 <article class="rounded-2xl border border-slate-800 bg-navy-900 p-6">
-                    <div class="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-house-chimney"></i></div>
+                    <div class="w-12 h-12 rounded-xl bg-[#c9a227]/15 eyebrow flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-house-chimney"></i></div>
                     <h3 class="font-serif text-lg font-bold text-white mb-2">Building Construction</h3>
                     <p class="text-slate-400 text-sm leading-relaxed">Construction of residential and other building projects, from foundation and structural works through roofing and finishing, subject to project scope.</p>
                     <ul class="mt-4 list-disc space-y-2 pl-5 text-xs leading-relaxed text-slate-400"><li>Foundation and structural work</li><li>Block work and roofing</li><li>Plastering, finishing and handover</li></ul>
                 </article>
                 <article class="rounded-2xl border border-slate-800 bg-navy-900 p-6">
-                    <div class="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-compass-drafting"></i></div>
+                    <div class="w-12 h-12 rounded-xl bg-[#c9a227]/15 eyebrow flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-compass-drafting"></i></div>
                     <h3 class="font-serif text-lg font-bold text-white mb-2">Architectural Building Plans &amp; Design Coordination</h3>
                     <p class="text-slate-400 text-sm leading-relaxed">Preparation, development and coordination of building plan concepts and drawings in accordance with project requirements and applicable professional standards.</p>
                     <ul class="mt-4 list-disc space-y-2 pl-5 text-xs leading-relaxed text-slate-400"><li>Building plan concepts</li><li>Drawing development</li><li>Design coordination</li></ul>
                 </article>
                 <article class="rounded-2xl border border-slate-800 bg-navy-900 p-6">
-                    <div class="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-bolt"></i></div>
+                    <div class="w-12 h-12 rounded-xl bg-[#c9a227]/15 eyebrow flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-bolt"></i></div>
                     <h3 class="font-serif text-lg font-bold text-white mb-2">Electrical Installation</h3>
                     <p class="text-slate-400 text-sm leading-relaxed">Electrical wiring, installation, fittings, troubleshooting and related building electrical works.</p>
                     <ul class="mt-4 list-disc space-y-2 pl-5 text-xs leading-relaxed text-slate-400"><li>Building wiring and fittings</li><li>Electrical installations</li><li>Troubleshooting and related work</li></ul>
                 </article>
                 <article class="rounded-2xl border border-slate-800 bg-navy-900 p-6">
-                    <div class="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-house-laptop"></i></div>
+                    <div class="w-12 h-12 rounded-xl bg-[#c9a227]/15 eyebrow flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-house-laptop"></i></div>
                     <h3 class="font-serif text-lg font-bold text-white mb-2">Roofing &amp; Structural Works</h3>
                     <p class="text-slate-400 text-sm leading-relaxed">Roof framing, truss installation, roofing sheets and associated structural work.</p>
                     <ul class="mt-4 list-disc space-y-2 pl-5 text-xs leading-relaxed text-slate-400"><li>Roof framing and trusses</li><li>Roofing sheets and installation</li><li>Associated structural work</li></ul>
                 </article>
                 <article class="rounded-2xl border border-slate-800 bg-navy-900 p-6">
-                    <div class="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-border-all"></i></div>
+                    <div class="w-12 h-12 rounded-xl bg-[#c9a227]/15 eyebrow flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-border-all"></i></div>
                     <h3 class="font-serif text-lg font-bold text-white mb-2">Fencing &amp; Boundary Wall Construction</h3>
                     <p class="text-slate-400 text-sm leading-relaxed">Boundary walls, fencing and associated masonry works for residential and other properties.</p>
                     <ul class="mt-4 list-disc space-y-2 pl-5 text-xs leading-relaxed text-slate-400"><li>Block and concrete walls</li><li>Gates and pillars</li><li>Perimeter fencing</li></ul>
                 </article>
                 <article class="rounded-2xl border border-slate-800 bg-navy-900 p-6">
-                    <div class="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+                    <div class="w-12 h-12 rounded-xl bg-[#c9a227]/15 eyebrow flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-screwdriver-wrench"></i></div>
                     <h3 class="font-serif text-lg font-bold text-white mb-2">Renovation &amp; Rehabilitation</h3>
                     <p class="text-slate-400 text-sm leading-relaxed">Renovation, repairs, upgrades and improvements to existing residential and commercial structures.</p>
                     <ul class="mt-4 list-disc space-y-2 pl-5 text-xs leading-relaxed text-slate-400"><li>Interior improvements</li><li>Repairs and repainting</li><li>Floor, ceiling and wall works</li></ul>
                 </article>
                 <article class="rounded-2xl border border-slate-800 bg-navy-900 p-6">
-                    <div class="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-calculator"></i></div>
+                    <div class="w-12 h-12 rounded-xl bg-[#c9a227]/15 eyebrow flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-calculator"></i></div>
                     <h3 class="font-serif text-lg font-bold text-white mb-2">Cost Estimation &amp; Material Planning</h3>
                     <p class="text-slate-400 text-sm leading-relaxed">Preliminary construction budgets, material estimates and project cost planning to support informed decision-making.</p>
                     <ul class="mt-4 list-disc space-y-2 pl-5 text-xs leading-relaxed text-slate-400"><li>Preliminary project budgets</li><li>Material estimates</li><li>Project cost planning</li></ul>
                 </article>
                 <article class="rounded-2xl border border-slate-800 bg-navy-900 p-6">
-                    <div class="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-clipboard-list"></i></div>
+                    <div class="w-12 h-12 rounded-xl bg-[#c9a227]/15 eyebrow flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-clipboard-list"></i></div>
                     <h3 class="font-serif text-lg font-bold text-white mb-2">Project Supervision &amp; Management</h3>
                     <p class="text-slate-400 text-sm leading-relaxed">Site coordination, work monitoring, material coordination, progress reporting and quality control.</p>
                     <ul class="mt-4 list-disc space-y-2 pl-5 text-xs leading-relaxed text-slate-400"><li>Site coordination and monitoring</li><li>Material coordination</li><li>Progress reporting and quality control</li></ul>
                 </article>
             </div>
             <div class="mt-10 text-center">
-                <a class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-500" href="#enquiry">Request a Quote</a>
+                <a class="btn inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-bold" href="#enquiry">Request a Quote</a>
                 <a class="ml-2 mt-3 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-500" href="https://wa.me/2348133059491?text=Hello%2C%20I%20am%20contacting%20The%20Beautiful%20Pen%20Integrated%20Services%20Limited%20regarding%20a%20construction%20or%20technical%20services%20project.%20I%20would%20like%20to%20make%20an%20enquiry." target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Enquire on WhatsApp</a>
             </div>
             <div class="mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -420,7 +432,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 <div class="lg:col-span-5 rounded-[1.75rem] border border-slate-800 bg-navy-950 p-8 sm:p-10">
-                    <span class="text-blue-400 text-xs font-bold uppercase tracking-[0.25em]">Our purpose</span>
+                    <span class="eyebrow text-xs font-bold uppercase tracking-[0.25em]">Our purpose</span>
                     <h2 class="mt-4 font-serif text-3xl font-bold text-white">Mission &amp; Vision</h2>
                     <div class="mt-8 space-y-7">
                         <div>
@@ -435,7 +447,7 @@
                 </div>
 
                 <div class="lg:col-span-7 rounded-[1.75rem] border border-slate-800 bg-navy-950 p-8 sm:p-10">
-                    <span class="text-blue-400 text-xs font-bold uppercase tracking-[0.25em]">Our core values</span>
+                    <span class="eyebrow text-xs font-bold uppercase tracking-[0.25em]">Our core values</span>
                     <h2 class="mt-4 font-serif text-3xl font-bold text-white">Principles behind every project</h2>
                     <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-800 bg-slate-800">
                         <div class="bg-navy-950 p-5"><strong class="text-white">Integrity</strong><p class="mt-1 text-xs text-slate-400">We conduct our business with honesty, fairness and transparency.</p></div>
@@ -454,16 +466,16 @@
     <section id="team" class="py-20 bg-navy-950 border-t border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="max-w-3xl mx-auto text-center space-y-3 mb-10">
-                <span class="text-blue-400 font-semibold text-xs uppercase tracking-widest">Our People &amp; Credentials</span>
+                <span class="eyebrow font-semibold text-xs uppercase tracking-widest">Our People &amp; Credentials</span>
                 <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Who Will Be On Your Site</h2>
                 <p class="text-slate-400 text-sm leading-relaxed">Meet the company founder. We have not listed unverified staff names, qualifications or registration numbers.</p>
             </div>
             <div class="max-w-2xl mx-auto rounded-2xl border border-slate-800 bg-navy-900 p-6 sm:p-8">
                 <div class="flex items-center gap-4">
-                    <div class="w-14 h-14 rounded-xl bg-blue-600/20 text-blue-300 flex items-center justify-center font-serif font-bold">UM</div>
+                    <div class="w-14 h-14 rounded-xl bg-[#c9a227]/15 eyebrow flex items-center justify-center font-serif font-bold border border-[#c9a227]/30">UM</div>
                     <div>
                         <h3 class="font-serif text-lg font-bold text-white">Uthman Baba Mohammed</h3>
-                        <p class="mt-1 text-sm text-blue-300">Founder &amp; Chief Executive Officer</p>
+                        <p class="mt-1 text-sm eyebrow">Founder &amp; Chief Executive Officer</p>
                     </div>
                 </div>
                 <p class="mt-5 border-t border-slate-800 pt-5 text-sm leading-relaxed text-slate-400">Ask us directly for verified professional registrations, qualifications and project-specific team details before work begins.</p>
@@ -475,7 +487,7 @@
     <section id="estimator" class="py-24 bg-navy-900 border-t border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="max-w-3xl mx-auto text-center space-y-3 mb-16">
-                <span class="text-blue-400 font-semibold text-xs uppercase tracking-widest">Preliminary Construction Cost Estimator</span>
+                <span class="eyebrow font-semibold text-xs uppercase tracking-widest">Preliminary Construction Cost Estimator</span>
                 <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Plan Your Construction Budget</h2>
                 <p class="text-slate-400 text-sm leading-7">Planning a construction project? Use our preliminary cost estimator to obtain an indicative budget based on your selected project type and estimated size.</p>
                 <p class="text-slate-400 text-sm leading-7">This tool is designed to assist with preliminary budgeting and project planning. It is not a final quotation.</p>
@@ -486,7 +498,7 @@
                     <div>
                         <label class="block text-xs font-semibold text-slate-300 uppercase mb-3">1. Select Project Type</label>
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" role="group" aria-label="Project type">
-                            <button type="button" class="calc-type-btn p-3 rounded-xl border border-blue-500 bg-blue-600/20 text-blue-400 text-xs text-center" data-job="newHome" aria-pressed="true">New Home</button>
+                            <button type="button" class="calc-type-btn p-3 rounded-xl border border-[#c9a227] bg-[#c9a227]/15 text-[#c9a227] text-xs text-center" data-job="newHome" aria-pressed="true">New Home</button>
                             <button type="button" class="calc-type-btn p-3 rounded-xl border border-slate-800 bg-navy-900 text-slate-400 text-xs text-center" data-job="buildingPlans" aria-pressed="false">Building Plans</button>
                             <button type="button" class="calc-type-btn p-3 rounded-xl border border-slate-800 bg-navy-900 text-slate-400 text-xs text-center" data-job="electrical" aria-pressed="false">Electrical</button>
                             <button type="button" class="calc-type-btn p-3 rounded-xl border border-slate-800 bg-navy-900 text-slate-400 text-xs text-center" data-job="roofing" aria-pressed="false">Roofing</button>
@@ -501,9 +513,9 @@
                     <div>
                         <div class="flex justify-between items-center mb-2">
                             <label id="sqm-label" for="sqm-slider" class="text-xs font-semibold text-slate-300 uppercase">2. Floor Area (Sqm)</label>
-                            <span id="sqm-display" class="text-blue-400 font-bold">150 sqm</span>
+                            <span id="sqm-display" class="eyebrow font-bold">150 sqm</span>
                         </div>
-                        <input type="range" id="sqm-slider" min="30" max="1000" step="10" value="150" class="w-full h-2 bg-navy-900 rounded-lg appearance-none accent-blue-500">
+                        <input type="range" id="sqm-slider" min="30" max="1000" step="10" value="150" class="w-full h-2 bg-navy-900 rounded-lg appearance-none accent-[#c9a227]">
                         <p id="area-help" class="mt-2 text-xs text-slate-500">Enter the approximate floor area of the building.</p>
                     </div>
 
@@ -526,7 +538,7 @@
                 <div class="lg:col-span-5 bg-navy-900 p-6 rounded-2xl border border-slate-800 space-y-6">
                     <div>
                         <span class="text-xs uppercase text-slate-400 block border-b border-slate-800 pb-3">Indicative Budget Range</span>
-                        <h3 id="estimated-total" aria-live="polite" class="text-2xl sm:text-3xl font-extrabold text-blue-400 font-serif mt-4">₦19,300,000 – ₦24,700,000</h3>
+                        <h3 id="estimated-total" aria-live="polite" class="text-2xl sm:text-3xl font-extrabold eyebrow font-serif mt-4">₦19,300,000 – ₦24,700,000</h3>
                         <p id="estimate-note" class="mt-3 text-[11px] leading-relaxed text-slate-500">Planning range only, based on the configured rate per square metre. Rates do not update with market prices and must be confirmed before use.</p>
                     </div>
 
@@ -549,15 +561,15 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 mb-12">
                 <div class="max-w-3xl space-y-3">
-                    <span class="text-blue-400 font-semibold text-xs uppercase tracking-[0.28em]">Projects &amp; Portfolio</span>
+                    <span class="eyebrow font-semibold text-xs uppercase tracking-[0.28em]">Projects &amp; Portfolio</span>
                     <h2 class="font-serif text-4xl sm:text-5xl font-bold text-white leading-tight">Practical Solutions, Thoughtfully Delivered</h2>
                     <p class="text-slate-400 text-sm leading-7">Our work spans building construction, roofing, renovation, electrical installation, building plan development, project supervision and related technical services.</p>
                     <p class="text-slate-400 text-sm leading-7">We approach every project with careful planning, responsible execution and a commitment to delivering practical solutions that meet the client's requirements.</p>
                     <p class="text-slate-400 text-sm leading-7">Our portfolio showcases selected projects, work processes and completed assignments as they are documented and made available.</p>
                     <p class="text-slate-400 text-sm leading-7">Project records can include photographs, descriptions, locations and service categories.</p>
                 </div>
-                <a href="#enquiry" class="outline-button inline-flex items-center justify-center gap-3 rounded-xl px-5 py-3 text-sm font-bold text-white hover:border-blue-400 transition-colors">
-                    Discuss a project <i class="fa-solid fa-arrow-right text-blue-400"></i>
+                <a href="#enquiry" class="btn group inline-flex items-center justify-center gap-3 rounded-xl px-5 py-3 text-sm font-bold">
+                    Discuss a project <i class="fa-solid fa-arrow-right text-[#c9a227] group-hover:text-[#0b0b0b]"></i>
                 </a>
             </div>
 
@@ -568,7 +580,7 @@
     <!-- Client Testimonials -->
     <section id="testimonials" class="py-16 bg-navy-900 border-t border-slate-800">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
-            <span class="text-blue-400 font-semibold text-xs uppercase tracking-widest">Client Feedback</span>
+            <span class="eyebrow font-semibold text-xs uppercase tracking-widest">Client Feedback</span>
             <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">What Clients Say</h2>
             <p class="text-slate-400 text-sm leading-relaxed">We value our clients' feedback. Testimonials will be shared here with clients' permission.</p>
         </div>
@@ -579,17 +591,17 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                 <div class="lg:col-span-5 space-y-4">
-                    <span class="text-blue-400 text-xs font-bold uppercase tracking-[0.28em]">Why work with us</span>
+                    <span class="eyebrow text-xs font-bold uppercase tracking-[0.28em]">Why work with us</span>
                     <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Why Choose Us?</h2>
                     <p class="text-sm leading-7 text-slate-400">We work to turn project requirements into clear plans, practical decisions and well-coordinated construction and technical services.</p>
                 </div>
                 <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-calculator text-blue-400"></i><h3 class="mt-3 font-bold text-white">Transparent Cost Planning</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">We help clients understand project requirements, anticipated costs and material needs before execution.</p></div>
-                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-lightbulb text-blue-400"></i><h3 class="mt-3 font-bold text-white">Practical Solutions</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">We approach projects with practical thinking, attention to detail and a focus on solutions that meet real needs.</p></div>
-                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-list-check text-blue-400"></i><h3 class="mt-3 font-bold text-white">Responsible Project Management</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">We prioritise proper coordination, site monitoring, material management and communication throughout the project.</p></div>
-                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-helmet-safety text-blue-400"></i><h3 class="mt-3 font-bold text-white">Quality-Focused Workmanship</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">We value quality materials, careful execution and attention to the details that contribute to dependable results.</p></div>
-                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-user-tie text-blue-400"></i><h3 class="mt-3 font-bold text-white">Direct Leadership Oversight</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">Our leadership maintains active involvement in project planning, coordination and accountability.</p></div>
-                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-handshake text-blue-400"></i><h3 class="mt-3 font-bold text-white">Client-Centred Service</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">We believe every client deserves respectful communication, honest dealings and a clear understanding of their project.</p></div>
+                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-calculator eyebrow"></i><h3 class="mt-3 font-bold text-white">Transparent Cost Planning</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">We help clients understand project requirements, anticipated costs and material needs before execution.</p></div>
+                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-lightbulb eyebrow"></i><h3 class="mt-3 font-bold text-white">Practical Solutions</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">We approach projects with practical thinking, attention to detail and a focus on solutions that meet real needs.</p></div>
+                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-list-check eyebrow"></i><h3 class="mt-3 font-bold text-white">Responsible Project Management</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">We prioritise proper coordination, site monitoring, material management and communication throughout the project.</p></div>
+                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-helmet-safety eyebrow"></i><h3 class="mt-3 font-bold text-white">Quality-Focused Workmanship</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">We value quality materials, careful execution and attention to the details that contribute to dependable results.</p></div>
+                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-user-tie eyebrow"></i><h3 class="mt-3 font-bold text-white">Direct Leadership Oversight</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">Our leadership maintains active involvement in project planning, coordination and accountability.</p></div>
+                    <div class="rounded-2xl border border-slate-800 bg-navy-900 p-5"><i class="fa-solid fa-handshake eyebrow"></i><h3 class="mt-3 font-bold text-white">Client-Centred Service</h3><p class="mt-2 text-xs leading-relaxed text-slate-400">We believe every client deserves respectful communication, honest dealings and a clear understanding of their project.</p></div>
                 </div>
             </div>
         </div>
@@ -600,27 +612,27 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
                 <div class="lg:col-span-4 space-y-4">
-                    <span class="text-blue-400 text-xs uppercase tracking-[0.28em] font-bold">How we work</span>
+                    <span class="eyebrow text-xs uppercase tracking-[0.28em] font-bold">How we work</span>
                     <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">A clear path from idea to handover</h2>
                 </div>
                 <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-800 bg-slate-800">
                     <div class="bg-navy-950 p-6">
-                        <span class="text-blue-400 font-serif text-2xl">01</span>
+                        <span class="eyebrow font-serif text-2xl">01</span>
                         <h3 class="mt-3 text-white font-bold">Consultation</h3>
                         <p class="mt-2 text-sm text-slate-400">We discuss your project objectives, requirements, site conditions, budget and expectations.</p>
                     </div>
                     <div class="bg-navy-950 p-6">
-                        <span class="text-blue-400 font-serif text-2xl">02</span>
+                        <span class="eyebrow font-serif text-2xl">02</span>
                         <h3 class="mt-3 text-white font-bold">Planning &amp; Estimation</h3>
                         <p class="mt-2 text-sm text-slate-400">We develop the project scope, identify requirements, prepare cost estimates and establish a practical execution plan.</p>
                     </div>
                     <div class="bg-navy-950 p-6">
-                        <span class="text-blue-400 font-serif text-2xl">03</span>
+                        <span class="eyebrow font-serif text-2xl">03</span>
                         <h3 class="mt-3 text-white font-bold">Execution &amp; Supervision</h3>
                         <p class="mt-2 text-sm text-slate-400">We coordinate project activities, monitor work progress, manage resources and maintain quality-focused execution.</p>
                     </div>
                     <div class="bg-navy-950 p-6">
-                        <span class="text-blue-400 font-serif text-2xl">04</span>
+                        <span class="eyebrow font-serif text-2xl">04</span>
                         <h3 class="mt-3 text-white font-bold">Inspection &amp; Handover</h3>
                         <p class="mt-2 text-sm text-slate-400">We conduct final checks, review completed work and hand over the project in accordance with the agreed scope.</p>
                     </div>
@@ -633,7 +645,7 @@
     <section id="faq" class="py-20 bg-navy-950 border-t border-slate-800">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center space-y-3 mb-10">
-                <span class="text-blue-400 font-semibold text-xs uppercase tracking-widest">Questions</span>
+                <span class="eyebrow font-semibold text-xs uppercase tracking-widest">Questions</span>
                 <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Frequently Asked Questions</h2>
             </div>
             <div class="divide-y divide-slate-800">
@@ -669,32 +681,32 @@
     <section id="enquiry" class="py-24 bg-navy-950 border-t border-slate-800">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center max-w-3xl mx-auto mb-10 space-y-3">
-                <span class="text-blue-400 font-semibold text-xs uppercase tracking-widest">Project Enquiry</span>
+                <span class="eyebrow font-semibold text-xs uppercase tracking-widest">Project Enquiry</span>
                 <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white mt-3">Tell Us About Your Project</h2>
                 <p class="text-slate-400 text-sm leading-7">Whether you are planning a new building, developing a building plan, undertaking renovation, electrical installation, roofing or another construction-related project, we are ready to discuss your requirements.</p>
                 <p class="text-slate-400 text-sm leading-7">Tell us about your project, and our team will be glad to guide you through the next steps.</p>
-                <p class="text-amber-300 font-serif font-bold">Let's turn your idea into a practical plan.</p>
+                <p class="tagline font-serif font-bold">Let's turn your idea into a practical plan.</p>
             </div>
             <form id="enquiry-form" class="bg-navy-900 border border-slate-800 rounded-3xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                     <label for="enquiry-name" class="block text-xs font-semibold text-slate-300 mb-2">Full Name *</label>
-                    <input id="enquiry-name" name="name" required maxlength="100" autocomplete="name" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" placeholder="Your full name">
+                    <input id="enquiry-name" name="name" required maxlength="100" autocomplete="name" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="Your full name">
                 </div>
                 <div>
                     <label for="enquiry-phone" class="block text-xs font-semibold text-slate-300 mb-2">Phone Number *</label>
-                    <input id="enquiry-phone" name="phone" required maxlength="30" autocomplete="tel" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" placeholder="08000000000">
+                    <input id="enquiry-phone" name="phone" required maxlength="30" autocomplete="tel" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="08000000000">
                 </div>
                 <div>
                     <label for="enquiry-email" class="block text-xs font-semibold text-slate-300 mb-2">Email Address</label>
-                    <input id="enquiry-email" name="email" type="email" maxlength="254" autocomplete="email" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" placeholder="you@example.com">
+                    <input id="enquiry-email" name="email" type="email" maxlength="254" autocomplete="email" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="you@example.com">
                 </div>
                 <div>
                     <label for="enquiry-location" class="block text-xs font-semibold text-slate-300 mb-2">Project Location</label>
-                    <input id="enquiry-location" name="location" maxlength="200" autocomplete="address-level2" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" placeholder="City, state">
+                    <input id="enquiry-location" name="location" maxlength="200" autocomplete="address-level2" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="City, state">
                 </div>
                 <div>
                     <label for="enquiry-service" class="block text-xs font-semibold text-slate-300 mb-2">Project Category *</label>
-                    <select id="enquiry-service" name="subject" required class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500">
+                    <select id="enquiry-service" name="subject" required class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227]">
                         <option value="">Select a project category</option>
                         <option>Building Construction</option>
                         <option>Architectural Building Plans &amp; Design Coordination</option>
@@ -709,11 +721,11 @@
                 </div>
                 <div>
                     <label for="enquiry-budget" class="block text-xs font-semibold text-slate-300 mb-2">Estimated Budget <span class="font-normal text-slate-500">(optional)</span></label>
-                    <input id="enquiry-budget" name="budget" maxlength="100" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500" placeholder="e.g. ₦5,000,000 – ₦10,000,000">
+                    <input id="enquiry-budget" name="budget" maxlength="100" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="e.g. ₦5,000,000 – ₦10,000,000">
                 </div>
                 <div>
                     <label for="preferred-contact" class="block text-xs font-semibold text-slate-300 mb-2">Preferred Contact Method *</label>
-                    <select id="preferred-contact" name="preferredContact" required class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500">
+                    <select id="preferred-contact" name="preferredContact" required class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227]">
                         <option value="phone">Phone</option>
                         <option value="whatsapp">WhatsApp</option>
                         <option value="email">Email</option>
@@ -722,10 +734,10 @@
                 </div>
                 <div class="md:col-span-2">
                     <label for="enquiry-message" class="block text-xs font-semibold text-slate-300 mb-2">Project Details *</label>
-                    <textarea id="enquiry-message" name="message" required maxlength="5000" rows="5" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-blue-500 resize-y" placeholder="Describe your project, size, requirements and preferred timing..."></textarea>
+                    <textarea id="enquiry-message" name="message" required maxlength="5000" rows="5" class="w-full rounded-xl border border-slate-700 bg-navy-950 px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227] resize-y" placeholder="Describe your project, size, requirements and preferred timing..."></textarea>
                 </div>
                 <div class="md:col-span-2 flex flex-col sm:flex-row gap-3 items-center">
-                    <button id="enquiry-submit" type="submit" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"><i class="fa-solid fa-paper-plane mr-2"></i>Send Enquiry</button>
+                    <button id="enquiry-submit" type="submit" class="btn w-full sm:w-auto px-7 py-3.5 rounded-xl font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a227]"><i class="fa-solid fa-paper-plane mr-2"></i>Send Enquiry</button>
                     <p id="enquiry-status" class="text-sm text-slate-400" role="status" aria-live="polite" tabindex="-1"></p>
                 </div>
             </form>
@@ -747,22 +759,22 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-10 mb-12">
                 <div class="space-y-4">
-                    <a href="#top" class="text-white font-serif text-lg font-bold hover:text-amber-300">THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED</a>
+                    <a href="#top" class="text-white font-serif text-lg font-bold hover:text-[#c9a227]">THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED</a>
                     <p class="text-sm text-slate-300">Integrated Construction &amp; Technical Services</p>
                     <p class="leading-relaxed">Building Construction | Building Plans | Electrical Installation | Roofing | Renovation | Project Supervision | Cost Estimation | Fencing</p>
-                    <p class="font-serif font-bold text-amber-300">Penning Elegance to Reality.</p>
+                    <p class="tagline font-serif font-bold">Penning elegance to reality.</p>
                 </div>
                 <div class="space-y-4">
                     <h4 class="text-white font-bold uppercase tracking-wider text-xs">Contact &amp; Company Information</h4>
-                    <p>Phone: <a href="tel:+2348133059491" class="text-blue-300 hover:text-blue-200">08133059491</a></p>
-                    <p>Email: <a href="mailto:muthman465@gmail.com" class="text-blue-300 hover:text-blue-200">muthman465@gmail.com</a></p>
+                    <p>Phone: <a href="tel:+2348133059491" class="eyebrow hover:text-amber-200">08133059491</a></p>
+                    <p>Email: <a href="mailto:muthman465@gmail.com" class="eyebrow hover:text-amber-200">muthman465@gmail.com</a></p>
                     <p>Founder &amp; Chief Executive Officer: <span class="text-slate-200">Uthman Baba Mohammed</span></p>
                     <p>Serving clients across Nigeria; contact us to confirm availability in your project location.</p>
                     <div class="flex flex-wrap gap-3 pt-1">
                         <a href="https://wa.me/2348133059491?text=Hello%2C%20I%20am%20contacting%20The%20Beautiful%20Pen%20Integrated%20Services%20Limited%20regarding%20a%20construction%20or%20technical%20services%20project.%20I%20would%20like%20to%20make%20an%20enquiry." target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-500"><i class="fa-brands fa-whatsapp"></i> WhatsApp Us</a>
-                        <a href="mailto:muthman465@gmail.com?subject=Company%20Profile%20Request" class="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-slate-200 hover:border-amber-300"><i class="fa-solid fa-file-arrow-down"></i> Request Company Profile</a>
+                        <a href="mailto:muthman465@gmail.com?subject=Company%20Profile%20Request" class="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-slate-200 hover:border-[#c9a227]"><i class="fa-solid fa-file-arrow-down"></i> Request Company Profile</a>
                     </div>
-                    <a class="inline-block text-blue-300 hover:text-blue-200" href="https://search.cac.gov.ng/" target="_blank" rel="noopener noreferrer">Verify RC 9748193 on the CAC public search portal</a>
+                    <a class="inline-block eyebrow hover:text-amber-200" href="https://search.cac.gov.ng/" target="_blank" rel="noopener noreferrer">Verify RC 9748193 on the CAC public search portal</a>
                 </div>
             </div>
 
@@ -787,7 +799,7 @@
             const details = document.createElement('div');
             details.className = 'space-y-2 p-5';
             const category = document.createElement('p');
-            category.className = 'text-xs font-semibold uppercase tracking-widest text-blue-300';
+            category.className = 'text-xs font-semibold uppercase tracking-widest eyebrow';
             category.textContent = project.category;
             const title = document.createElement('h3');
             title.className = 'font-serif text-lg font-bold text-white';
@@ -867,7 +879,7 @@
                     item.className = 'calc-type-btn p-3 rounded-xl border border-slate-800 bg-navy-900 text-slate-400 text-xs text-center';
                     item.setAttribute('aria-pressed', 'false');
                 });
-                button.className = 'calc-type-btn p-3 rounded-xl border border-blue-500 bg-blue-600/20 text-blue-400 text-xs text-center';
+                button.className = 'calc-type-btn p-3 rounded-xl border border-[#c9a227] bg-[#c9a227]/15 text-[#c9a227] text-xs text-center';
                 button.setAttribute('aria-pressed', 'true');
                 currentJob = button.dataset.job;
                 const details = projectDetails[currentJob];
