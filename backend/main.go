@@ -34,7 +34,7 @@ type APIResponse struct {
 
 const (
 	TargetEmail       = "muthman465@gmail.com"
-	TargetPhone       = "08133059491"
+	TargetPhone       = "08133059431"
 	FormspreeEndpoint = "https://formspree.io/f/xeagwrzv"
 )
 
