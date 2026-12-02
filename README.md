@@ -59,6 +59,16 @@ Copy `backend/.env.example` to `backend/.env` if needed. The server loads `backe
 
 The `TARGET_EMAIL` value is for display and record purposes. Formspree delivery is determined by the email address and settings configured for the Formspree form.
 
+## CEO AI Contract Drafter (`/admin`)
+
+The server provides a password-protected CEO workspace at `/admin` (or `/admin/contract`) to load recent website enquiries and draft construction or technical service contracts using OpenAI.
+
+Set these environment variables in `backend/.env` locally or in your Render service **Environment** settings (never commit real secrets to Git):
+
+- `ADMIN_PASSWORD` — password required to unlock `/admin` and `/api/admin/*`
+- `OPENAI_API_KEY` — OpenAI API key from `platform.openai.com`
+- `OPENAI_MODEL` — optional model override (defaults to `gpt-4o-mini`)
+
 ## API
 
 `POST /api/contact`

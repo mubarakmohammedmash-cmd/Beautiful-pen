@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CEO Contract Drafter | The Beautiful Pen Integrated Services Limited</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="/images/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand-black: #0b0b0b;
+            --brand-gold: #c9a227;
+        }
+        body {
+            background-color: var(--brand-black);
+            color: #f1f5f9;
+            font-family: "Plus Jakarta Sans", sans-serif;
+        }
+        .font-serif-brand { font-family: "Cinzel", serif; }
+        .gold { color: var(--brand-gold); }
+        .btn-gold {
+            background: var(--brand-black);
+            color: #fff;
+            border: 1px solid var(--brand-gold);
+            transition: background-color 150ms ease, color 150ms ease;
+        }
+        .btn-gold:hover {
+            background: var(--brand-gold);
+            color: var(--brand-black);
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #111827 !important;
+            }
+            .no-print { display: none !important; }
+            #print-letterhead {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                border-bottom: 2px solid #c9a227;
+                padding-bottom: 12px;
+                margin-bottom: 18px;
+            }
+            #print-sheet {
+                display: block !important;
+                border: none !important;
+                background: #ffffff !important;
+                color: #111827 !important;
+                padding: 0 !important;
+                white-space: pre-wrap;
+                font-size: 11pt;
+                line-height: 1.5;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased">
+    <header class="no-print border-b border-slate-800 bg-[#141414]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <a href="/" class="inline-flex items-center rounded-xl bg-white px-3 py-1.5 border border-[#c9a227]/40">
+                    <img src="/images/logo.png" alt="The Beautiful Pen logo" style="height:44px;width:auto;display:block">
+                </a>
+                <div>
+                    <p class="text-[11px] uppercase tracking-widest gold font-semibold">CEO Workspace</p>
+                    <h1 class="font-serif-brand text-base sm:text-lg font-bold text-white">AI Contract &amp; Proposal Drafter</h1>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="/" class="text-xs text-slate-300 hover:text-[#c9a227]">Back to Website</a>
+                <button id="lock-btn" type="button" class="hidden rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-[#c9a227] hover:text-white">Lock Session</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Auth Gate -->
+        <section id="auth-gate" class="no-print max-w-md mx-auto mt-10 rounded-3xl border border-slate-800 bg-[#141414] p-7 space-y-5">
+            <div class="space-y-2">
+                <p class="text-xs uppercase tracking-widest gold font-semibold">Restricted Access</p>
+                <h2 class="font-serif-brand text-2xl font-bold text-white">Sign In as CEO / Admin</h2>
+                <p class="text-xs leading-relaxed text-slate-400">Enter your <code class="text-slate-200">ADMIN_PASSWORD</code> to view recent enquiries and draft agreements with OpenAI.</p>
+            </div>
+            <form id="auth-form" class="space-y-4">
+                <div>
+                    <label for="admin-password" class="block text-xs font-semibold text-slate-300 mb-2">Admin Password</label>
+                    <input id="admin-password" type="password" required autocomplete="current-password" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="Enter admin password">
+                </div>
+                <button id="auth-submit" type="submit" class="btn-gold w-full py-3 rounded-xl font-bold text-sm">Unlock Drafter</button>
+                <p id="auth-status" class="text-xs text-red-400" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <!-- Workspace -->
+        <section id="workspace" class="hidden space-y-8">
+            <div class="no-print rounded-2xl border border-[#c9a227]/30 bg-[#c9a227]/10 px-5 py-4 text-xs text-slate-200 leading-relaxed">
+                <strong class="gold">Review Reminder:</strong> AI-generated contracts are working drafts only. Confirm all figures, drawings/BOQ references, payment milestones, and legal terms before signing or sending to any client.
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <!-- Left: Recent Enquiries + Contract Form -->
+                <div class="no-print lg:col-span-6 space-y-6">
+                    <div class="rounded-3xl border border-slate-800 bg-[#141414] p-6 space-y-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <h2 class="font-serif-brand text-lg font-bold text-white">Recent Website Enquiries</h2>
+                                <p class="text-xs text-slate-400">Click an enquiry to load it into the drafter, or enter details manually below.</p>
+                            </div>
+                            <button id="refresh-enquiries" type="button" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-[#c9a227]">Refresh</button>
+                        </div>
+                        <div id="enquiries-list" class="space-y-3 max-h-72 overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <form id="contract-form" class="rounded-3xl border border-slate-800 bg-[#141414] p-6 space-y-4">
+                        <h2 class="font-serif-brand text-lg font-bold text-white">Party &amp; Confirmed Project Details</h2>
+
+                        <div>
+                            <label for="doc-type" class="block text-xs font-semibold text-slate-300 mb-1.5">Document Type</label>
+                            <select id="doc-type" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]">
+                                <option value="construction_contract">Full Building Construction Contract</option>
+                                <option value="technical_service_agreement">Technical / Specialist Service Agreement (Electrical, Roofing, Fencing, Supervision)</option>
+                                <option value="preliminary_proposal">Preliminary Project Proposal &amp; Scope Memorandum</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="client-name" class="block text-xs font-semibold text-slate-300 mb-1.5">Client Full / Legal Name *</label>
+                                <input id="client-name" required maxlength="200" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="e.g. Alhaji Musa Ibrahim">
+                            </div>
+                            <div>
+                                <label for="client-phone" class="block text-xs font-semibold text-slate-300 mb-1.5">Client Phone</label>
+                                <input id="client-phone" maxlength="40" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="080...">
+                            </div>
+                            <div>
+                                <label for="client-email" class="block text-xs font-semibold text-slate-300 mb-1.5">Client Email</label>
+                                <input id="client-email" type="email" maxlength="254" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="client@example.com">
+                            </div>
+                            <div>
+                                <label for="client-address" class="block text-xs font-semibold text-slate-300 mb-1.5">Client Legal Address</label>
+                                <input id="client-address" maxlength="250" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="Residential / company address">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="service-category" class="block text-xs font-semibold text-slate-300 mb-1.5">Service Category *</label>
+                                <input id="service-category" required maxlength="200" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="e.g. Building Construction">
+                            </div>
+                            <div>
+                                <label for="site-location" class="block text-xs font-semibold text-slate-300 mb-1.5">Project Site Location *</label>
+                                <input id="site-location" required maxlength="250" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="Plot / Street, City, State">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="contract-sum" class="block text-xs font-semibold text-slate-300 mb-1.5">Confirmed Contract Sum</label>
+                                <input id="contract-sum" maxlength="120" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="Leave blank for [TO BE CONFIRMED]">
+                            </div>
+                            <div>
+                                <label for="materials-resp" class="block text-xs font-semibold text-slate-300 mb-1.5">Materials Responsibility</label>
+                                <select id="materials-resp" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]">
+                                    <option value="">Not yet decided ([TO BE CONFIRMED])</option>
+                                    <option value="Contractor supplies all materials and labour as specified in the agreed Schedule / BOQ">Contractor supplies materials &amp; labour</option>
+                                    <option value="Client supplies specified materials; Contractor provides workmanship, supervision, and technical execution">Client supplies materials; Contractor provides labour</option>
+                                    <option value="Shared responsibility as detailed in the signed Schedule of Materials">Shared / per Schedule</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="start-date" class="block text-xs font-semibold text-slate-300 mb-1.5">Proposed Start Date</label>
+                                <input id="start-date" maxlength="80" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="e.g. Upon mobilization payment">
+                            </div>
+                            <div>
+                                <label for="completion-timeline" class="block text-xs font-semibold text-slate-300 mb-1.5">Completion Timeline</label>
+                                <input id="completion-timeline" maxlength="120" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="e.g. 16 weeks from site handover">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="payment-terms" class="block text-xs font-semibold text-slate-300 mb-1.5">Payment Milestones / Terms</label>
+                            <input id="payment-terms" maxlength="400" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227]" placeholder="e.g. 40% mobilization, 30% roofing stage, 20% finishing, 10% handover">
+                        </div>
+
+                        <div>
+                            <label for="scope-summary" class="block text-xs font-semibold text-slate-300 mb-1.5">Scope of Works / Enquiry Details *</label>
+                            <textarea id="scope-summary" required rows="5" maxlength="8000" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227] resize-y" placeholder="Paste the enquiry email or describe the agreed construction/technical scope..."></textarea>
+                        </div>
+
+                        <div>
+                            <label for="special-notes" class="block text-xs font-semibold text-slate-300 mb-1.5">Additional Clauses / Notes</label>
+                            <textarea id="special-notes" rows="2" maxlength="4000" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-sm text-white outline-none focus:border-[#c9a227] resize-y" placeholder="e.g. 3-month defects liability period; governing state jurisdiction..."></textarea>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-center gap-3 pt-2">
+                            <button id="draft-submit" type="submit" class="btn-gold w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm">Draft Contract with OpenAI</button>
+                            <p id="draft-status" class="text-xs text-slate-400" role="status" aria-live="polite"></p>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Right: Editable Draft Output -->
+                <div class="lg:col-span-6 rounded-3xl border border-slate-800 bg-[#141414] p-6 space-y-4">
+                    <div class="no-print flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-serif-brand text-lg font-bold text-white">Generated Contract Draft</h2>
+                            <p id="model-badge" class="text-xs text-slate-400">Draft appears here for your review and edits.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="copy-draft" type="button" disabled class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-[#c9a227] disabled:opacity-40">Copy</button>
+                            <button id="download-draft" type="button" disabled class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-[#c9a227] disabled:opacity-40">Download .md</button>
+                            <button id="print-draft" type="button" disabled class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40">Print / Save PDF</button>
+                        </div>
+                    </div>
+
+                    <textarea id="draft-output" rows="28" class="no-print w-full rounded-2xl border border-slate-800 bg-[#0b0b0b] p-4 text-xs sm:text-sm leading-relaxed text-slate-200 font-mono outline-none focus:border-[#c9a227]" placeholder="Load a recent enquiry or fill in the project form on the left, then click 'Draft Contract with OpenAI'."></textarea>
+                    <div id="print-letterhead" class="hidden">
+                        <img src="/images/logo.png" alt="The Beautiful Pen Integrated Services Limited" style="height:74px;width:auto;">
+                        <div style="text-align:right;font-size:9.5pt;color:#334155;">
+                            <div style="font-weight:700;color:#0b0b0b;">THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED</div>
+                            <div>RC 9748193 &bull; Integrated Construction &amp; Technical Services</div>
+                            <div>Tel: 08133059431 &bull; Email: muthman465@gmail.com</div>
+                        </div>
+                    </div>
+                    <pre id="print-sheet" class="hidden"></pre>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const SESSION_KEY = 'bp_admin_password';
+        const authGate = document.getElementById('auth-gate');
+        const workspace = document.getElementById('workspace');
+        const lockBtn = document.getElementById('lock-btn');
+        const authForm = document.getElementById('auth-form');
+        const authStatus = document.getElementById('auth-status');
+        const adminPasswordInput = document.getElementById('admin-password');
+        const enquiriesList = document.getElementById('enquiries-list');
+        const draftOutput = document.getElementById('draft-output');
+        const printSheet = document.getElementById('print-sheet');
+        const draftStatus = document.getElementById('draft-status');
+        const modelBadge = document.getElementById('model-badge');
+        const copyBtn = document.getElementById('copy-draft');
+        const downloadBtn = document.getElementById('download-draft');
+        const printBtn = document.getElementById('print-draft');
+
+        function getPassword() {
+            return sessionStorage.getItem(SESSION_KEY) || '';
+        }
+
+        function setDraftActionsEnabled(enabled) {
+            copyBtn.disabled = !enabled;
+            downloadBtn.disabled = !enabled;
+            printBtn.disabled = !enabled;
+        }
+
+        function lockSession(message = '') {
+            sessionStorage.removeItem(SESSION_KEY);
+            workspace.classList.add('hidden');
+            lockBtn.classList.add('hidden');
+            authGate.classList.remove('hidden');
+            authStatus.textContent = message;
+        }
+
+        async function loadEnquiries() {
+            enquiriesList.innerHTML = '<p class="text-xs text-slate-500">Loading enquiries...</p>';
+            try {
+                const res = await fetch('/api/admin/enquiries', {
+                    headers: { 'X-Admin-Password': getPassword() }
+                });
+                const data = await res.json();
+                if (res.status === 401 || res.status === 429 || res.status === 503) {
+                    lockSession(data.message || 'Authentication failed.');
+                    return false;
+                }
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Failed to load enquiries.');
+                }
+
+                authGate.classList.add('hidden');
+                workspace.classList.remove('hidden');
+                lockBtn.classList.remove('hidden');
+
+                enquiriesList.innerHTML = '';
+                if (!data.enquiries || data.enquiries.length === 0) {
+                    enquiriesList.innerHTML = '<p class="text-xs text-slate-500">No saved local enquiries yet. You can still paste an enquiry email into the form below.</p>';
+                    return true;
+                }
+
+                data.enquiries.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'rounded-2xl border border-slate-800 bg-[#0b0b0b] p-4 space-y-2';
+
+                    const top = document.createElement('div');
+                    top.className = 'flex items-start justify-between gap-3';
+
+                    const info = document.createElement('div');
+                    const name = document.createElement('p');
+                    name.className = 'text-sm font-bold text-white';
+                    name.textContent = item.name || 'Unnamed Client';
+
+                    const meta = document.createElement('p');
+                    meta.className = 'text-[11px] text-slate-400';
+                    const when = item.received_at ? new Date(item.received_at).toLocaleString() : '';
+                    meta.textContent = [item.subject, item.location, when].filter(Boolean).join(' • ');
+
+                    info.append(name, meta);
+
+                    const loadBtn = document.createElement('button');
+                    loadBtn.type = 'button';
+                    loadBtn.className = 'btn-gold shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-bold';
+                    loadBtn.textContent = 'Load';
+                    loadBtn.addEventListener('click', () => {
+                        document.getElementById('client-name').value = item.name || '';
+                        document.getElementById('client-phone').value = item.phone || '';
+                        document.getElementById('client-email').value = item.email || '';
+                        document.getElementById('service-category').value = item.subject || '';
+                        document.getElementById('site-location').value = item.location || '';
+                        const notes = [];
+                        if (item.budget) notes.push(`Client stated indicative budget: ${item.budget}`);
+                        if (item.preferredContact) notes.push(`Preferred contact: ${item.preferredContact}`);
+                        document.getElementById('special-notes').value = notes.join('\n');
+                        document.getElementById('scope-summary').value = item.message || '';
+                        draftStatus.textContent = 'Enquiry loaded. Review and add confirmed contract terms before drafting.';
+                        draftStatus.className = 'text-xs text-emerald-400';
+                    });
+
+                    top.append(info, loadBtn);
+
+                    const snippet = document.createElement('p');
+                    snippet.className = 'text-xs text-slate-400 line-clamp-2';
+                    snippet.textContent = item.message || '';
+
+                    card.append(top, snippet);
+                    enquiriesList.append(card);
+                });
+                return true;
+            } catch (err) {
+                enquiriesList.innerHTML = '';
+                const p = document.createElement('p');
+                p.className = 'text-xs text-red-400';
+                p.textContent = err.message || 'Could not load enquiries.';
+                enquiriesList.append(p);
+                return false;
+            }
+        }
+
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            authStatus.textContent = 'Checking password...';
+            sessionStorage.setItem(SESSION_KEY, adminPasswordInput.value);
+            const ok = await loadEnquiries();
+            if (ok) {
+                adminPasswordInput.value = '';
+                authStatus.textContent = '';
+            }
+        });
+
+        lockBtn.addEventListener('click', () => lockSession('Session locked.'));
+        document.getElementById('refresh-enquiries').addEventListener('click', loadEnquiries);
+
+        document.getElementById('contract-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = document.getElementById('draft-submit');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-60');
+            draftStatus.textContent = 'Drafting contract with OpenAI...';
+            draftStatus.className = 'text-xs text-slate-300';
+
+            const payload = {
+                documentType: document.getElementById('doc-type').value,
+                clientName: document.getElementById('client-name').value,
+                clientPhone: document.getElementById('client-phone').value,
+                clientEmail: document.getElementById('client-email').value,
+                clientAddress: document.getElementById('client-address').value,
+                serviceCategory: document.getElementById('service-category').value,
+                siteLocation: document.getElementById('site-location').value,
+                contractSum: document.getElementById('contract-sum').value,
+                paymentTerms: document.getElementById('payment-terms').value,
+                materialsResponsibility: document.getElementById('materials-resp').value,
+                startDate: document.getElementById('start-date').value,
+                completionTimeline: document.getElementById('completion-timeline').value,
+                scopeSummary: document.getElementById('scope-summary').value,
+                specialNotes: document.getElementById('special-notes').value
+            };
+
+            try {
+                const res = await fetch('/api/admin/draft-contract', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Admin-Password': getPassword()
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.status === 401 || res.status === 429) {
+                    lockSession(data.message || 'Session expired.');
+                    return;
+                }
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Failed to draft contract.');
+                }
+
+                draftOutput.value = data.draft;
+                printSheet.textContent = data.draft;
+                modelBadge.textContent = `Drafted with ${data.model || 'OpenAI'} — review carefully before sending.`;
+                setDraftActionsEnabled(true);
+                draftStatus.textContent = 'Draft ready. Review and edit on the right.';
+                draftStatus.className = 'text-xs text-emerald-400';
+            } catch (err) {
+                draftStatus.textContent = err.message || 'Unable to generate draft.';
+                draftStatus.className = 'text-xs text-red-400';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-60');
+            }
+        });
+
+        draftOutput.addEventListener('input', () => {
+            const hasText = draftOutput.value.trim().length > 0;
+            printSheet.textContent = draftOutput.value;
+            setDraftActionsEnabled(hasText);
+        });
+
+        copyBtn.addEventListener('click', async () => {
+            await navigator.clipboard.writeText(draftOutput.value);
+            draftStatus.textContent = 'Draft copied to clipboard.';
+            draftStatus.className = 'text-xs text-emerald-400';
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            const client = (document.getElementById('client-name').value || 'client').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            const blob = new Blob([draftOutput.value], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `contract-draft-${client}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        printBtn.addEventListener('click', () => {
+            printSheet.textContent = draftOutput.value;
+            window.print();
+        });
+
+        if (getPassword()) {
+            loadEnquiries();
+        }
+    </script>
+</body>
+</html>

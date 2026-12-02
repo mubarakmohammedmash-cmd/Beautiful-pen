@@ -265,3 +265,151 @@ func TestFormatContactMessageAndSaveSubmissionToDir(t *testing.T) {
 		t.Fatalf("unexpected saved record: %+v", saved)
 	}
 }
+
+func TestHandleAdminPage(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/admin", nil)
+	rec := httptest.NewRecorder()
+
+	handleAdminPage(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("got status %d, want %d", rec.Code, http.StatusOK)
+	}
+	if rec.Header().Get("X-Robots-Tag") != "noindex, nofollow" {
+		t.Fatalf("got X-Robots-Tag %q, want noindex, nofollow", rec.Header().Get("X-Robots-Tag"))
+	}
+	if rec.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("got Cache-Control %q, want no-store", rec.Header().Get("Cache-Control"))
+	}
+}
+
+func TestAdminAuthFailClosedAndUnauthorized(t *testing.T) {
+	adminAuthLimiter.reset()
+	t.Cleanup(adminAuthLimiter.reset)
+
+	t.Setenv("ADMIN_PASSWORD", "")
+	req := httptest.NewRequest(http.MethodGet, "/api/admin/enquiries", nil)
+	rec := httptest.NewRecorder()
+	handleAdminEnquiries(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("unset ADMIN_PASSWORD: got %d, want %d", rec.Code, http.StatusServiceUnavailable)
+	}
+
+	t.Setenv("ADMIN_PASSWORD", "secret-pass")
+	req = httptest.NewRequest(http.MethodGet, "/api/admin/enquiries", nil)
+	req.Header.Set("X-Admin-Password", "wrong-pass")
+	rec = httptest.NewRecorder()
+	handleAdminEnquiries(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("wrong password: got %d, want %d", rec.Code, http.StatusUnauthorized)
+	}
+}
+
+func TestLoadSubmissionsFromDirNewestFirst(t *testing.T) {
+	dir := t.TempDir()
+	if err := saveSubmissionToDir(dir, ContactRequest{Name: "First", Phone: "08011111111", Message: "One"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveSubmissionToDir(dir, ContactRequest{Name: "Second", Phone: "08022222222", Message: "Two"}); err != nil {
+		t.Fatal(err)
+	}
+
+	records, err := loadSubmissionsFromDir(dir, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(records) != 2 || records[0].Name != "Second" || records[1].Name != "First" {
+		t.Fatalf("unexpected order or count: %+v", records)
+	}
+}
+
+func TestHandleAdminDraftContractWithMockOpenAI(t *testing.T) {
+	adminAuthLimiter.reset()
+	t.Cleanup(adminAuthLimiter.reset)
+
+	t.Setenv("ADMIN_PASSWORD", "ceo-secret")
+	t.Setenv("OPENAI_API_KEY", "test-openai-key")
+	t.Setenv("OPENAI_MODEL", "gpt-4o-mini")
+
+	var capturedAuth string
+	var capturedPrompt string
+	mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		capturedAuth = r.Header.Get("Authorization")
+		var body struct {
+			Model    string `json:"model"`
+			Messages []struct {
+				Role    string `json:"role"`
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("decode mock request: %v", err)
+		}
+		if len(body.Messages) >= 2 {
+			capturedPrompt = body.Messages[1].Content
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"model": body.Model,
+			"choices": []map[string]interface{}{
+				{"message": map[string]string{"content": "# DRAFT FOR CEO & LEGAL REVIEW\nContract for Alhaji Musa Ibrahim"}},
+			},
+		})
+	}))
+	defer mockServer.Close()
+
+	origEndpoint := openAIEndpoint
+	openAIEndpoint = mockServer.URL
+	t.Cleanup(func() { openAIEndpoint = origEndpoint })
+
+	payload := `{
+		"documentType":"construction_contract",
+		"clientName":"Alhaji Musa Ibrahim",
+		"clientPhone":"08012345678",
+		"serviceCategory":"Building Construction",
+		"siteLocation":"Gwarinpa, Abuja",
+		"contractSum":"₦22,000,000",
+		"scopeSummary":"4-bedroom duplex structural and finishing works"
+	}`
+	req := httptest.NewRequest(http.MethodPost, "/api/admin/draft-contract", bytes.NewBufferString(payload))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Admin-Password", "ceo-secret")
+	rec := httptest.NewRecorder()
+
+	handleAdminDraftContract(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("got status %d, want %d; body=%s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	if capturedAuth != "Bearer test-openai-key" {
+		t.Fatalf("got auth header %q, want Bearer test-openai-key", capturedAuth)
+	}
+	if !strings.Contains(capturedPrompt, "Alhaji Musa Ibrahim") || !strings.Contains(capturedPrompt, "[TO BE CONFIRMED]") {
+		t.Fatalf("unexpected prompt content: %s", capturedPrompt)
+	}
+
+	var resp ContractDraftResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if !resp.Success || !strings.Contains(resp.Draft, "DRAFT FOR CEO & LEGAL REVIEW") || resp.Model != "gpt-4o-mini" {
+		t.Fatalf("unexpected draft response: %+v", resp)
+	}
+}
+
+func TestHandleAdminDraftContractValidation(t *testing.T) {
+	adminAuthLimiter.reset()
+	t.Cleanup(adminAuthLimiter.reset)
+
+	t.Setenv("ADMIN_PASSWORD", "ceo-secret")
+	req := httptest.NewRequest(http.MethodPost, "/api/admin/draft-contract", bytes.NewBufferString(`{"clientName":"Ada"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Admin-Password", "ceo-secret")
+	rec := httptest.NewRecorder()
+
+	handleAdminDraftContract(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("got status %d, want %d; body=%s", rec.Code, http.StatusBadRequest, rec.Body.String())
+	}
+}

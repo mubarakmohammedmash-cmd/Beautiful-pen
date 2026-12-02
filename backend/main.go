@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -35,11 +37,12 @@ type APIResponse struct {
 }
 
 const (
-	TargetEmail       = "muthman465@gmail.com"
-	TargetPhone       = "08133059431"
-	FormspreeEndpoint = "https://formspree.io/f/xeagwrzv"
-	rateLimitMax      = 5
-	rateLimitWindow   = 10 * time.Minute
+	TargetEmail        = "muthman465@gmail.com"
+	TargetPhone        = "08133059431"
+	FormspreeEndpoint  = "https://formspree.io/f/xeagwrzv"
+	DefaultOpenAIModel = "gpt-4o-mini"
+	rateLimitMax       = 5
+	rateLimitWindow    = 10 * time.Minute
 )
 
 type ipRateLimiter struct {
@@ -99,8 +102,10 @@ func (l *ipRateLimiter) reset() {
 }
 
 var (
-	submissionMutex sync.Mutex
-	contactLimiter  = newIPRateLimiter(rateLimitMax, rateLimitWindow)
+	submissionMutex  sync.Mutex
+	contactLimiter   = newIPRateLimiter(rateLimitMax, rateLimitWindow)
+	adminAuthLimiter = newIPRateLimiter(10, 10*time.Minute)
+	openAIEndpoint   = "https://api.openai.com/v1/chat/completions"
 )
 
 var phoneCharacters = regexp.MustCompile(`^[0-9+\-\s()]{7,30}$`)
@@ -117,7 +122,11 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", handleIndex)
+	mux.HandleFunc("/admin", handleAdminPage)
+	mux.HandleFunc("/admin/contract", handleAdminPage)
 	mux.HandleFunc("/api/contact", handleContact)
+	mux.HandleFunc("/api/admin/enquiries", handleAdminEnquiries)
+	mux.HandleFunc("/api/admin/draft-contract", handleAdminDraftContract)
 	mux.HandleFunc("/api/health", handleHealth)
 	mux.HandleFunc("/favicon.svg", serveStaticFile("frontend/favicon.svg", "image/svg+xml"))
 	mux.HandleFunc("/favicon.png", serveStaticFile("frontend/favicon.png", "image/png"))
@@ -133,7 +142,7 @@ func main() {
 		Addr:         ":" + port,
 		Handler:      securityHeaders(mux),
 		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 15 * time.Second,
+		WriteTimeout: 60 * time.Second,
 		IdleTimeout:  60 * time.Second,
 	}
 
@@ -410,6 +419,355 @@ func dispatchEmail(senderName, senderEmail, senderPhone, subject, bodyContent st
 	return nil
 }
 
+type SubmissionRecord struct {
+	ReceivedAt time.Time `json:"received_at"`
+	ContactRequest
+}
+
+type ContractDraftRequest struct {
+	DocumentType            string `json:"documentType"`
+	ClientName              string `json:"clientName"`
+	ClientPhone             string `json:"clientPhone"`
+	ClientEmail             string `json:"clientEmail"`
+	ClientAddress           string `json:"clientAddress"`
+	ServiceCategory         string `json:"serviceCategory"`
+	SiteLocation            string `json:"siteLocation"`
+	ContractSum             string `json:"contractSum"`
+	PaymentTerms            string `json:"paymentTerms"`
+	MaterialsResponsibility string `json:"materialsResponsibility"`
+	StartDate               string `json:"startDate"`
+	CompletionTimeline      string `json:"completionTimeline"`
+	ScopeSummary            string `json:"scopeSummary"`
+	SpecialNotes            string `json:"specialNotes"`
+}
+
+type ContractDraftResponse struct {
+	Success bool   `json:"success"`
+	Message string `json:"message,omitempty"`
+	Draft   string `json:"draft,omitempty"`
+	Model   string `json:"model,omitempty"`
+}
+
+func handleAdminPage(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+	http.ServeFile(w, r, projectFile("frontend", "admin.html"))
+}
+
+func requireAdminAuth(w http.ResponseWriter, r *http.Request) bool {
+	expected := strings.TrimSpace(os.Getenv("ADMIN_PASSWORD"))
+	if expected == "" {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Admin tools are not configured. Set ADMIN_PASSWORD in backend/.env or your server environment."})
+		return false
+	}
+
+	ip := clientIP(r)
+	provided := strings.TrimSpace(r.Header.Get("X-Admin-Password"))
+	if provided == "" {
+		if auth := strings.TrimSpace(r.Header.Get("Authorization")); strings.HasPrefix(strings.ToLower(auth), "bearer ") {
+			provided = strings.TrimSpace(auth[7:])
+		}
+	}
+
+	if subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) != 1 {
+		if !adminAuthLimiter.allow(ip, time.Now().UTC()) {
+			w.Header().Set("Retry-After", "600")
+			w.WriteHeader(http.StatusTooManyRequests)
+			json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Too many failed login attempts. Please wait a few minutes and try again."})
+			return false
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Invalid admin password."})
+		return false
+	}
+
+	return true
+}
+
+func handleAdminEnquiries(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+
+	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", "GET")
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Method not allowed"})
+		return
+	}
+	if !requireAdminAuth(w, r) {
+		return
+	}
+
+	records, err := loadSubmissionsFromDir(projectFile("backend", "data"), 50)
+	if err != nil {
+		log.Printf("[ADMIN ENQUIRIES ERROR] %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Unable to load saved enquiries."})
+		return
+	}
+
+	json.NewEncoder(w).Encode(struct {
+		Success   bool               `json:"success"`
+		Enquiries []SubmissionRecord `json:"enquiries"`
+	}{
+		Success:   true,
+		Enquiries: records,
+	})
+}
+
+func handleAdminDraftContract(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(ContractDraftResponse{Success: false, Message: "Method not allowed"})
+		return
+	}
+	if !requireAdminAuth(w, r) {
+		return
+	}
+
+	contentType := r.Header.Get("Content-Type")
+	if contentType == "" || !strings.HasPrefix(strings.ToLower(strings.TrimSpace(contentType)), "application/json") {
+		w.WriteHeader(http.StatusUnsupportedMediaType)
+		json.NewEncoder(w).Encode(ContractDraftResponse{Success: false, Message: "Content-Type must be application/json."})
+		return
+	}
+
+	body := http.MaxBytesReader(w, r.Body, 1024*1024)
+	defer body.Close()
+
+	var req ContractDraftRequest
+	decoder := json.NewDecoder(body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(ContractDraftResponse{Success: false, Message: "Invalid contract request payload."})
+		return
+	}
+	var extra interface{}
+	if err := decoder.Decode(&extra); err != io.EOF {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(ContractDraftResponse{Success: false, Message: "Invalid JSON request."})
+		return
+	}
+
+	req.DocumentType = strings.TrimSpace(req.DocumentType)
+	req.ClientName = strings.TrimSpace(req.ClientName)
+	req.ClientPhone = strings.TrimSpace(req.ClientPhone)
+	req.ClientEmail = strings.TrimSpace(req.ClientEmail)
+	req.ClientAddress = strings.TrimSpace(req.ClientAddress)
+	req.ServiceCategory = strings.TrimSpace(req.ServiceCategory)
+	req.SiteLocation = strings.TrimSpace(req.SiteLocation)
+	req.ContractSum = strings.TrimSpace(req.ContractSum)
+	req.PaymentTerms = strings.TrimSpace(req.PaymentTerms)
+	req.MaterialsResponsibility = strings.TrimSpace(req.MaterialsResponsibility)
+	req.StartDate = strings.TrimSpace(req.StartDate)
+	req.CompletionTimeline = strings.TrimSpace(req.CompletionTimeline)
+	req.ScopeSummary = strings.TrimSpace(req.ScopeSummary)
+	req.SpecialNotes = strings.TrimSpace(req.SpecialNotes)
+
+	if req.ClientName == "" || req.ServiceCategory == "" || req.SiteLocation == "" || req.ScopeSummary == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(ContractDraftResponse{Success: false, Message: "Client name, service category, site location, and scope summary are required."})
+		return
+	}
+	if len(req.ClientName) > 200 || len(req.ScopeSummary) > 8000 || len(req.SpecialNotes) > 4000 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(ContractDraftResponse{Success: false, Message: "One or more fields exceed the maximum length."})
+		return
+	}
+
+	draft, model, err := draftContractWithOpenAI(req)
+	if err != nil {
+		log.Printf("[OPENAI DRAFT ERROR] %v", err)
+		status := http.StatusBadGateway
+		msg := "Unable to generate contract draft right now. Please check your OpenAI API configuration and billing."
+		if strings.Contains(err.Error(), "OPENAI_API_KEY is not configured") {
+			status = http.StatusServiceUnavailable
+			msg = "OPENAI_API_KEY is not configured on the server."
+		}
+		w.WriteHeader(status)
+		json.NewEncoder(w).Encode(ContractDraftResponse{Success: false, Message: msg})
+		return
+	}
+
+	json.NewEncoder(w).Encode(ContractDraftResponse{
+		Success: true,
+		Draft:   draft,
+		Model:   model,
+	})
+}
+
+func buildContractPrompts(req ContractDraftRequest) (string, string) {
+	docLabel := "Building Construction & Technical Services Contract"
+	switch req.DocumentType {
+	case "technical_service_agreement":
+		docLabel = "Technical / Specialist Services Agreement (Electrical, Roofing, Fencing, or Supervision)"
+	case "preliminary_proposal":
+		docLabel = "Preliminary Project Proposal & Scope Confirmation Memorandum"
+	}
+
+	orTBC := func(val string) string {
+		if val == "" {
+			return "[TO BE CONFIRMED]"
+		}
+		return val
+	}
+
+	systemPrompt := `You are a legal and commercial contract drafting assistant for THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED (RC 9748193, incorporated 6 August 2026 under CAMA 2020, Nigeria), led by Founder & CEO Uthman Baba Mohammed (Phone: 08133059431, Email: muthman465@gmail.com).
+
+Your task is to prepare a well-structured, plain-English Nigerian ` + docLabel + ` in clean Markdown for review by the CEO, the Client, and Nigerian legal counsel.
+
+STRICT RULES:
+1. Begin with a clear notice: "DRAFT FOR CEO & LEGAL REVIEW — NOT BINDING UNTIL SIGNED BY BOTH PARTIES".
+2. NEVER invent missing facts, prices, dates, plot numbers, BOQ items, ID numbers, or legal addresses. Where a field is marked [TO BE CONFIRMED] or omitted, keep [TO BE CONFIRMED] clearly in brackets.
+3. Do NOT treat any preliminary website range as a binding contract sum unless explicitly stated as the confirmed contract sum.
+4. Include these essential sections for Nigerian construction/technical agreements:
+   - Agreement Title & Execution Date ([TO BE CONFIRMED])
+   - The Parties (Contractor: THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED, RC 9748193, represented by Uthman Baba Mohammed; and Client details)
+   - Recitals / Background
+   - Scope of Works & Specifications (referencing drawings/BOQ as Schedule A where applicable)
+   - Contract Sum & Payment Milestones (clear stage payments, bank transfer / receipt terms)
+   - Materials, Workmanship & Quality Control (stating materials responsibility clearly)
+   - Project Timeline, Site Access & Client Obligations
+   - Variations / Change Orders (must be documented and agreed in writing with cost/time impact before execution)
+   - Material Price Fluctuation & Force Majeure (practical Nigerian construction safeguard)
+   - Supervision, Inspection & Handover
+   - Defects Liability / Snagging Period ([TO BE CONFIRMED] if not specified)
+   - Termination & Dispute Resolution (amicable negotiation first, then mediation/arbitration or Courts of the Federal Republic of Nigeria)
+   - Signature Blocks (for Contractor, Client, and Witnesses)
+5. Keep the tone formal, fair, clear, and transparent.`
+
+	userPrompt := fmt.Sprintf(`Please draft a %s using ONLY these verified inputs:
+
+- Client Full / Legal Name: %s
+- Client Phone: %s
+- Client Email: %s
+- Client Address: %s
+- Service / Project Category: %s
+- Project Site Location: %s
+- Confirmed Contract Sum: %s
+- Payment Schedule / Milestones: %s
+- Materials Responsibility: %s
+- Proposed Start Date: %s
+- Expected Completion Timeline: %s
+- Scope of Works / Client Enquiry Details:
+%s
+
+- Additional Terms / Special Notes:
+%s`,
+		docLabel,
+		req.ClientName,
+		orTBC(req.ClientPhone),
+		orTBC(req.ClientEmail),
+		orTBC(req.ClientAddress),
+		req.ServiceCategory,
+		req.SiteLocation,
+		orTBC(req.ContractSum),
+		orTBC(req.PaymentTerms),
+		orTBC(req.MaterialsResponsibility),
+		orTBC(req.StartDate),
+		orTBC(req.CompletionTimeline),
+		req.ScopeSummary,
+		orTBC(req.SpecialNotes),
+	)
+
+	return systemPrompt, userPrompt
+}
+
+func draftContractWithOpenAI(req ContractDraftRequest) (string, string, error) {
+	apiKey := strings.TrimSpace(os.Getenv("OPENAI_API_KEY"))
+	if apiKey == "" {
+		return "", "", errors.New("OPENAI_API_KEY is not configured")
+	}
+
+	model := strings.TrimSpace(os.Getenv("OPENAI_MODEL"))
+	if model == "" {
+		model = DefaultOpenAIModel
+	}
+
+	systemPrompt, userPrompt := buildContractPrompts(req)
+
+	payload := struct {
+		Model       string  `json:"model"`
+		Temperature float64 `json:"temperature"`
+		Messages    []struct {
+			Role    string `json:"role"`
+			Content string `json:"content"`
+		} `json:"messages"`
+	}{
+		Model:       model,
+		Temperature: 0.2,
+		Messages: []struct {
+			Role    string `json:"role"`
+			Content string `json:"content"`
+		}{
+			{Role: "system", Content: systemPrompt},
+			{Role: "user", Content: userPrompt},
+		},
+	}
+
+	bodyBytes, err := json.Marshal(payload)
+	if err != nil {
+		return "", "", fmt.Errorf("encode OpenAI request: %w", err)
+	}
+
+	httpReq, err := http.NewRequest(http.MethodPost, openAIEndpoint, bytes.NewReader(bodyBytes))
+	if err != nil {
+		return "", "", fmt.Errorf("create OpenAI request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("Authorization", "Bearer "+apiKey)
+
+	client := &http.Client{Timeout: 50 * time.Second}
+	resp, err := client.Do(httpReq)
+	if err != nil {
+		return "", "", fmt.Errorf("call OpenAI API: %w", err)
+	}
+	defer resp.Body.Close()
+
+	respBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
+	if err != nil {
+		return "", "", fmt.Errorf("read OpenAI response: %w", err)
+	}
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", "", fmt.Errorf("OpenAI API returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(respBytes)))
+	}
+
+	var parsed struct {
+		Model   string `json:"model"`
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.Unmarshal(respBytes, &parsed); err != nil {
+		return "", "", fmt.Errorf("decode OpenAI response: %w", err)
+	}
+	if len(parsed.Choices) == 0 || strings.TrimSpace(parsed.Choices[0].Message.Content) == "" {
+		return "", "", errors.New("OpenAI API returned an empty contract draft")
+	}
+
+	usedModel := parsed.Model
+	if usedModel == "" {
+		usedModel = model
+	}
+	return strings.TrimSpace(parsed.Choices[0].Message.Content), usedModel, nil
+}
+
 func saveSubmission(req ContactRequest) error {
 	return saveSubmissionToDir(projectFile("backend", "data"), req)
 }
@@ -428,10 +786,7 @@ func saveSubmissionToDir(dataDirectory string, req ContactRequest) error {
 	}
 	defer file.Close()
 
-	record := struct {
-		ReceivedAt time.Time `json:"received_at"`
-		ContactRequest
-	}{time.Now().UTC(), req}
+	record := SubmissionRecord{time.Now().UTC(), req}
 
 	data, err := json.Marshal(record)
 	if err != nil {
@@ -442,6 +797,41 @@ func saveSubmissionToDir(dataDirectory string, req ContactRequest) error {
 		return err
 	}
 	return file.Sync()
+}
+
+func loadSubmissionsFromDir(dataDirectory string, limit int) ([]SubmissionRecord, error) {
+	submissionMutex.Lock()
+	defer submissionMutex.Unlock()
+
+	data, err := os.ReadFile(filepath.Join(dataDirectory, "submissions.jsonl"))
+	if os.IsNotExist(err) {
+		return []SubmissionRecord{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	var all []SubmissionRecord
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		var rec SubmissionRecord
+		if err := json.Unmarshal([]byte(line), &rec); err != nil {
+			continue
+		}
+		all = append(all, rec)
+	}
+
+	// Return newest first.
+	for i, j := 0, len(all)-1; i < j; i, j = i+1, j-1 {
+		all[i], all[j] = all[j], all[i]
+	}
+	if limit > 0 && len(all) > limit {
+		all = all[:limit]
+	}
+	return all, nil
 }
 
 func clientIP(r *http.Request) string {
