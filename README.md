@@ -61,13 +61,13 @@ The `TARGET_EMAIL` value is for display and record purposes. Formspree delivery 
 
 ## CEO AI Contract Drafter (`/admin`)
 
-The server provides a password-protected CEO workspace at `/admin` (or `/admin/contract`) to load recent website enquiries and draft construction or technical service contracts using OpenAI.
+The server provides a password-protected CEO workspace at `/admin` (or `/admin/contract`) to load recent website enquiries and draft construction or technical service contracts using Google Gemini.
 
 Set these environment variables in `backend/.env` locally or in your Render service **Environment** settings (never commit real secrets to Git):
 
 - `ADMIN_PASSWORD` — password required to unlock `/admin` and `/api/admin/*`
-- `OPENAI_API_KEY` — OpenAI API key from `platform.openai.com`
-- `OPENAI_MODEL` — optional model override (defaults to `gpt-4o-mini`)
+- `GEMINI_API_KEY` — Gemini API key from Google AI Studio (`aistudio.google.com`)
+- `GEMINI_MODEL` — optional model override (defaults to `gemini-2.5-flash`)
 
 ## API
 

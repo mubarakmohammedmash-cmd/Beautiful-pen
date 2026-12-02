@@ -84,7 +84,7 @@
             <div class="space-y-2">
                 <p class="text-xs uppercase tracking-widest gold font-semibold">Restricted Access</p>
                 <h2 class="font-serif-brand text-2xl font-bold text-white">Sign In as CEO / Admin</h2>
-                <p class="text-xs leading-relaxed text-slate-400">Enter your <code class="text-slate-200">ADMIN_PASSWORD</code> to view recent enquiries and draft agreements with OpenAI.</p>
+                <p class="text-xs leading-relaxed text-slate-400">Enter your <code class="text-slate-200">ADMIN_PASSWORD</code> to view recent enquiries and draft agreements with Gemini.</p>
             </div>
             <form id="auth-form" class="space-y-4">
                 <div>
@@ -198,7 +198,7 @@
                         </div>
 
                         <div class="flex flex-col sm:flex-row items-center gap-3 pt-2">
-                            <button id="draft-submit" type="submit" class="btn-gold w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm">Draft Contract with OpenAI</button>
+                            <button id="draft-submit" type="submit" class="btn-gold w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm">Draft Contract with Gemini</button>
                             <p id="draft-status" class="text-xs text-slate-400" role="status" aria-live="polite"></p>
                         </div>
                     </form>
@@ -218,7 +218,7 @@
                         </div>
                     </div>
 
-                    <textarea id="draft-output" rows="28" class="no-print w-full rounded-2xl border border-slate-800 bg-[#0b0b0b] p-4 text-xs sm:text-sm leading-relaxed text-slate-200 font-mono outline-none focus:border-[#c9a227]" placeholder="Load a recent enquiry or fill in the project form on the left, then click 'Draft Contract with OpenAI'."></textarea>
+                    <textarea id="draft-output" rows="28" class="no-print w-full rounded-2xl border border-slate-800 bg-[#0b0b0b] p-4 text-xs sm:text-sm leading-relaxed text-slate-200 font-mono outline-none focus:border-[#c9a227]" placeholder="Load a recent enquiry or fill in the project form on the left, then click 'Draft Contract with Gemini'."></textarea>
                     <div id="print-letterhead" class="hidden">
                         <img src="/images/logo.png" alt="The Beautiful Pen Integrated Services Limited" style="height:74px;width:auto;">
                         <div style="text-align:right;font-size:9.5pt;color:#334155;">
@@ -370,7 +370,7 @@
             const submitBtn = document.getElementById('draft-submit');
             submitBtn.disabled = true;
             submitBtn.classList.add('opacity-60');
-            draftStatus.textContent = 'Drafting contract with OpenAI...';
+            draftStatus.textContent = 'Drafting contract with Gemini...';
             draftStatus.className = 'text-xs text-slate-300';
 
             const payload = {
@@ -410,7 +410,7 @@
 
                 draftOutput.value = data.draft;
                 printSheet.textContent = data.draft;
-                modelBadge.textContent = `Drafted with ${data.model || 'OpenAI'} — review carefully before sending.`;
+                modelBadge.textContent = `Drafted with ${data.model || 'Gemini'} — review carefully before sending.`;
                 setDraftActionsEnabled(true);
                 draftStatus.textContent = 'Draft ready. Review and edit on the right.';
                 draftStatus.className = 'text-xs text-emerald-400';

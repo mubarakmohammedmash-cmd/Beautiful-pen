@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/mail"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -40,7 +41,7 @@ const (
 	TargetEmail        = "muthman465@gmail.com"
 	TargetPhone        = "08133059431"
 	FormspreeEndpoint  = "https://formspree.io/f/xeagwrzv"
-	DefaultOpenAIModel = "gpt-4o-mini"
+	DefaultGeminiModel = "gemini-2.5-flash"
 	rateLimitMax       = 5
 	rateLimitWindow    = 10 * time.Minute
 )
@@ -102,10 +103,10 @@ func (l *ipRateLimiter) reset() {
 }
 
 var (
-	submissionMutex  sync.Mutex
-	contactLimiter   = newIPRateLimiter(rateLimitMax, rateLimitWindow)
-	adminAuthLimiter = newIPRateLimiter(10, 10*time.Minute)
-	openAIEndpoint   = "https://api.openai.com/v1/chat/completions"
+	submissionMutex    sync.Mutex
+	contactLimiter     = newIPRateLimiter(rateLimitMax, rateLimitWindow)
+	adminAuthLimiter   = newIPRateLimiter(10, 10*time.Minute)
+	geminiEndpointBase = "https://generativelanguage.googleapis.com/v1beta/models"
 )
 
 var phoneCharacters = regexp.MustCompile(`^[0-9+\-\s()]{7,30}$`)
@@ -588,14 +589,14 @@ func handleAdminDraftContract(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	draft, model, err := draftContractWithOpenAI(req)
+	draft, model, err := draftContractWithGemini(req)
 	if err != nil {
-		log.Printf("[OPENAI DRAFT ERROR] %v", err)
+		log.Printf("[GEMINI DRAFT ERROR] %v", err)
 		status := http.StatusBadGateway
-		msg := "Unable to generate contract draft right now. Please check your OpenAI API configuration and billing."
-		if strings.Contains(err.Error(), "OPENAI_API_KEY is not configured") {
+		msg := "Unable to generate contract draft right now. Please check your Gemini API configuration."
+		if strings.Contains(err.Error(), "GEMINI_API_KEY is not configured") {
 			status = http.StatusServiceUnavailable
-			msg = "OPENAI_API_KEY is not configured on the server."
+			msg = "GEMINI_API_KEY is not configured on the server."
 		}
 		w.WriteHeader(status)
 		json.NewEncoder(w).Encode(ContractDraftResponse{Success: false, Message: msg})
@@ -686,86 +687,108 @@ STRICT RULES:
 	return systemPrompt, userPrompt
 }
 
-func draftContractWithOpenAI(req ContractDraftRequest) (string, string, error) {
-	apiKey := strings.TrimSpace(os.Getenv("OPENAI_API_KEY"))
+func draftContractWithGemini(req ContractDraftRequest) (string, string, error) {
+	apiKey := strings.TrimSpace(os.Getenv("GEMINI_API_KEY"))
 	if apiKey == "" {
-		return "", "", errors.New("OPENAI_API_KEY is not configured")
+		return "", "", errors.New("GEMINI_API_KEY is not configured")
 	}
 
-	model := strings.TrimSpace(os.Getenv("OPENAI_MODEL"))
+	model := strings.TrimSpace(os.Getenv("GEMINI_MODEL"))
 	if model == "" {
-		model = DefaultOpenAIModel
+		model = DefaultGeminiModel
 	}
 
 	systemPrompt, userPrompt := buildContractPrompts(req)
+	fullPrompt := systemPrompt + "\n\n" + userPrompt
 
 	payload := struct {
-		Model       string  `json:"model"`
-		Temperature float64 `json:"temperature"`
-		Messages    []struct {
-			Role    string `json:"role"`
-			Content string `json:"content"`
-		} `json:"messages"`
+		Contents []struct {
+			Parts []struct {
+				Text string `json:"text"`
+			} `json:"parts"`
+		} `json:"contents"`
+		GenerationConfig struct {
+			Temperature float64 `json:"temperature"`
+		} `json:"generationConfig"`
 	}{
-		Model:       model,
-		Temperature: 0.2,
-		Messages: []struct {
-			Role    string `json:"role"`
-			Content string `json:"content"`
+		Contents: []struct {
+			Parts []struct {
+				Text string `json:"text"`
+			} `json:"parts"`
 		}{
-			{Role: "system", Content: systemPrompt},
-			{Role: "user", Content: userPrompt},
+			{
+				Parts: []struct {
+					Text string `json:"text"`
+				}{
+					{Text: fullPrompt},
+				},
+			},
 		},
 	}
+	payload.GenerationConfig.Temperature = 0.2
 
 	bodyBytes, err := json.Marshal(payload)
 	if err != nil {
-		return "", "", fmt.Errorf("encode OpenAI request: %w", err)
+		return "", "", fmt.Errorf("encode Gemini request: %w", err)
 	}
 
-	httpReq, err := http.NewRequest(http.MethodPost, openAIEndpoint, bytes.NewReader(bodyBytes))
+	endpoint := fmt.Sprintf("%s/%s:generateContent", strings.TrimRight(geminiEndpointBase, "/"), url.PathEscape(model))
+	httpReq, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(bodyBytes))
 	if err != nil {
-		return "", "", fmt.Errorf("create OpenAI request: %w", err)
+		return "", "", fmt.Errorf("create Gemini request: %w", err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("Authorization", "Bearer "+apiKey)
+	httpReq.Header.Set("x-goog-api-key", apiKey)
 
 	client := &http.Client{Timeout: 50 * time.Second}
 	resp, err := client.Do(httpReq)
 	if err != nil {
-		return "", "", fmt.Errorf("call OpenAI API: %w", err)
+		return "", "", fmt.Errorf("call Gemini API: %w", err)
 	}
 	defer resp.Body.Close()
 
 	respBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
 	if err != nil {
-		return "", "", fmt.Errorf("read OpenAI response: %w", err)
+		return "", "", fmt.Errorf("read Gemini response: %w", err)
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", "", fmt.Errorf("OpenAI API returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(respBytes)))
+		return "", "", fmt.Errorf("Gemini API returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(respBytes)))
 	}
 
 	var parsed struct {
-		Model   string `json:"model"`
-		Choices []struct {
-			Message struct {
-				Content string `json:"content"`
-			} `json:"message"`
-		} `json:"choices"`
+		ModelVersion string `json:"modelVersion"`
+		Candidates   []struct {
+			Content struct {
+				Parts []struct {
+					Text string `json:"text"`
+				} `json:"parts"`
+			} `json:"content"`
+		} `json:"candidates"`
 	}
 	if err := json.Unmarshal(respBytes, &parsed); err != nil {
-		return "", "", fmt.Errorf("decode OpenAI response: %w", err)
+		return "", "", fmt.Errorf("decode Gemini response: %w", err)
 	}
-	if len(parsed.Choices) == 0 || strings.TrimSpace(parsed.Choices[0].Message.Content) == "" {
-		return "", "", errors.New("OpenAI API returned an empty contract draft")
+	if len(parsed.Candidates) == 0 || len(parsed.Candidates[0].Content.Parts) == 0 {
+		return "", "", errors.New("Gemini API returned an empty contract draft")
 	}
 
-	usedModel := parsed.Model
+	var draftParts []string
+	for _, part := range parsed.Candidates[0].Content.Parts {
+		if text := strings.TrimSpace(part.Text); text != "" {
+			draftParts = append(draftParts, text)
+		}
+	}
+	draft := strings.Join(draftParts, "\n\n")
+	if draft == "" {
+		return "", "", errors.New("Gemini API returned an empty contract draft")
+	}
+
+	usedModel := parsed.ModelVersion
 	if usedModel == "" {
 		usedModel = model
 	}
-	return strings.TrimSpace(parsed.Choices[0].Message.Content), usedModel, nil
+	return draft, usedModel, nil
 }
 
 func saveSubmission(req ContactRequest) error {

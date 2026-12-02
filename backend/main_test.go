@@ -323,44 +323,52 @@ func TestLoadSubmissionsFromDirNewestFirst(t *testing.T) {
 	}
 }
 
-func TestHandleAdminDraftContractWithMockOpenAI(t *testing.T) {
+func TestHandleAdminDraftContractWithMockGemini(t *testing.T) {
 	adminAuthLimiter.reset()
 	t.Cleanup(adminAuthLimiter.reset)
 
 	t.Setenv("ADMIN_PASSWORD", "ceo-secret")
-	t.Setenv("OPENAI_API_KEY", "test-openai-key")
-	t.Setenv("OPENAI_MODEL", "gpt-4o-mini")
+	t.Setenv("GEMINI_API_KEY", "test-gemini-key")
+	t.Setenv("GEMINI_MODEL", "gemini-2.5-flash")
 
-	var capturedAuth string
+	var capturedAPIKey string
+	var capturedPath string
 	var capturedPrompt string
 	mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		capturedAuth = r.Header.Get("Authorization")
+		capturedAPIKey = r.Header.Get("x-goog-api-key")
+		capturedPath = r.URL.Path
 		var body struct {
-			Model    string `json:"model"`
-			Messages []struct {
-				Role    string `json:"role"`
-				Content string `json:"content"`
-			} `json:"messages"`
+			Contents []struct {
+				Parts []struct {
+					Text string `json:"text"`
+				} `json:"parts"`
+			} `json:"contents"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Fatalf("decode mock request: %v", err)
 		}
-		if len(body.Messages) >= 2 {
-			capturedPrompt = body.Messages[1].Content
+		if len(body.Contents) > 0 && len(body.Contents[0].Parts) > 0 {
+			capturedPrompt = body.Contents[0].Parts[0].Text
 		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"model": body.Model,
-			"choices": []map[string]interface{}{
-				{"message": map[string]string{"content": "# DRAFT FOR CEO & LEGAL REVIEW\nContract for Alhaji Musa Ibrahim"}},
+			"modelVersion": "gemini-2.5-flash",
+			"candidates": []map[string]interface{}{
+				{
+					"content": map[string]interface{}{
+						"parts": []map[string]string{
+							{"text": "# DRAFT FOR CEO & LEGAL REVIEW\nContract for Alhaji Musa Ibrahim"},
+						},
+					},
+				},
 			},
 		})
 	}))
 	defer mockServer.Close()
 
-	origEndpoint := openAIEndpoint
-	openAIEndpoint = mockServer.URL
-	t.Cleanup(func() { openAIEndpoint = origEndpoint })
+	origBase := geminiEndpointBase
+	geminiEndpointBase = mockServer.URL
+	t.Cleanup(func() { geminiEndpointBase = origBase })
 
 	payload := `{
 		"documentType":"construction_contract",
@@ -381,8 +389,11 @@ func TestHandleAdminDraftContractWithMockOpenAI(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("got status %d, want %d; body=%s", rec.Code, http.StatusOK, rec.Body.String())
 	}
-	if capturedAuth != "Bearer test-openai-key" {
-		t.Fatalf("got auth header %q, want Bearer test-openai-key", capturedAuth)
+	if capturedAPIKey != "test-gemini-key" {
+		t.Fatalf("got x-goog-api-key header %q, want test-gemini-key", capturedAPIKey)
+	}
+	if capturedPath != "/gemini-2.5-flash:generateContent" {
+		t.Fatalf("got path %q, want /gemini-2.5-flash:generateContent", capturedPath)
 	}
 	if !strings.Contains(capturedPrompt, "Alhaji Musa Ibrahim") || !strings.Contains(capturedPrompt, "[TO BE CONFIRMED]") {
 		t.Fatalf("unexpected prompt content: %s", capturedPrompt)
@@ -392,8 +403,33 @@ func TestHandleAdminDraftContractWithMockOpenAI(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatal(err)
 	}
-	if !resp.Success || !strings.Contains(resp.Draft, "DRAFT FOR CEO & LEGAL REVIEW") || resp.Model != "gpt-4o-mini" {
+	if !resp.Success || !strings.Contains(resp.Draft, "DRAFT FOR CEO & LEGAL REVIEW") || resp.Model != "gemini-2.5-flash" {
 		t.Fatalf("unexpected draft response: %+v", resp)
+	}
+}
+
+func TestHandleAdminDraftContractMissingGeminiKey(t *testing.T) {
+	adminAuthLimiter.reset()
+	t.Cleanup(adminAuthLimiter.reset)
+
+	t.Setenv("ADMIN_PASSWORD", "ceo-secret")
+	t.Setenv("GEMINI_API_KEY", "")
+
+	payload := `{
+		"clientName":"Ada",
+		"serviceCategory":"Building Construction",
+		"siteLocation":"Abuja",
+		"scopeSummary":"Duplex build"
+	}`
+	req := httptest.NewRequest(http.MethodPost, "/api/admin/draft-contract", bytes.NewBufferString(payload))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Admin-Password", "ceo-secret")
+	rec := httptest.NewRecorder()
+
+	handleAdminDraftContract(rec, req)
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("got status %d, want %d; body=%s", rec.Code, http.StatusServiceUnavailable, rec.Body.String())
 	}
 }
 
