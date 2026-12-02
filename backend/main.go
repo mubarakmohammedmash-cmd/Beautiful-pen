@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"net/mail"
 	"os"
@@ -22,9 +23,10 @@ type ContactRequest struct {
 	Phone           string `json:"phone"`
 	Location        string `json:"location"`
 	Subject         string `json:"subject"`
-	Budget          string `json:"budget"`
+	Budget           string `json:"budget"`
 	PreferredContact string `json:"preferredContact"`
-	Message         string `json:"message"`
+	Message          string `json:"message"`
+	Website          string `json:"website,omitempty"`
 }
 
 type APIResponse struct {
@@ -36,10 +38,69 @@ const (
 	TargetEmail       = "muthman465@gmail.com"
 	TargetPhone       = "08133059431"
 	FormspreeEndpoint = "https://formspree.io/f/xeagwrzv"
+	rateLimitMax      = 5
+	rateLimitWindow   = 10 * time.Minute
 )
+
+type ipRateLimiter struct {
+	mu       sync.Mutex
+	requests map[string][]time.Time
+	limit    int
+	window   time.Duration
+}
+
+func newIPRateLimiter(limit int, window time.Duration) *ipRateLimiter {
+	return &ipRateLimiter{
+		requests: make(map[string][]time.Time),
+		limit:    limit,
+		window:   window,
+	}
+}
+
+func (l *ipRateLimiter) allow(ip string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	cutoff := now.Add(-l.window)
+	if len(l.requests) > 1000 {
+		for k, times := range l.requests {
+			var kept []time.Time
+			for _, t := range times {
+				if t.After(cutoff) {
+					kept = append(kept, t)
+				}
+			}
+			if len(kept) == 0 {
+				delete(l.requests, k)
+			} else {
+				l.requests[k] = kept
+			}
+		}
+	}
+
+	var recent []time.Time
+	for _, t := range l.requests[ip] {
+		if t.After(cutoff) {
+			recent = append(recent, t)
+		}
+	}
+	if len(recent) >= l.limit {
+		l.requests[ip] = recent
+		return false
+	}
+	l.requests[ip] = append(recent, now)
+	return true
+}
+
+func (l *ipRateLimiter) reset() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.requests = make(map[string][]time.Time)
+}
 
 var (
 	submissionMutex sync.Mutex
+	contactLimiter  = newIPRateLimiter(rateLimitMax, rateLimitWindow)
 )
 
 var phoneCharacters = regexp.MustCompile(`^[0-9+\-\s()]{7,30}$`)
@@ -92,6 +153,7 @@ func securityHeaders(next http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 		w.Header().Set("X-XSS-Protection", "0")
 		next.ServeHTTP(w, r)
 	})
@@ -118,6 +180,13 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Allow", "POST")
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Method not allowed"})
+		return
+	}
+
+	if !contactLimiter.allow(clientIP(r), time.Now().UTC()) {
+		w.Header().Set("Retry-After", "600")
+		w.WriteHeader(http.StatusTooManyRequests)
+		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Too many enquiries sent from this connection. Please wait a few minutes or call/WhatsApp us directly."})
 		return
 	}
 
@@ -155,6 +224,14 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 	req.Budget = strings.TrimSpace(req.Budget)
 	req.PreferredContact = strings.TrimSpace(req.PreferredContact)
 	req.Message = strings.TrimSpace(req.Message)
+	req.Website = strings.TrimSpace(req.Website)
+
+	if req.Website != "" {
+		// Honeypot field filled by automated bots; ignore without storing or emailing.
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(APIResponse{Success: true, Message: "Thank you! Your enquiry was submitted successfully."})
+		return
+	}
 
 	if req.Name == "" || req.Phone == "" || req.Message == "" {
 		w.WriteHeader(http.StatusBadRequest)
@@ -257,7 +334,17 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(APIResponse{Success: true, Message: "Backend online"})
 }
 
-func dispatchEmail(senderName, senderEmail, senderPhone, subject, bodyContent string) error {
+type formspreePayload struct {
+	Name         string `json:"name"`
+	Email        string `json:"email"`
+	Phone        string `json:"phone"`
+	Subject      string `json:"subject"`
+	Message      string `json:"message"`
+	ReplyTo      string `json:"_replyto,omitempty"`
+	EmailSubject string `json:"_subject"`
+}
+
+func buildFormspreePayload(senderName, senderEmail, senderPhone, subject, bodyContent string) formspreePayload {
 	senderName = strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(senderName))
 	senderEmail = strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(senderEmail))
 	senderPhone = strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(senderPhone))
@@ -265,10 +352,23 @@ func dispatchEmail(senderName, senderEmail, senderPhone, subject, bodyContent st
 	if subject == "" {
 		subject = "Website enquiry"
 	}
+	replyTo := senderEmail
 	if senderEmail == "" {
 		senderEmail = "no-reply@thebeautifulpen.com"
 	}
 
+	return formspreePayload{
+		Name:         senderName,
+		Email:        senderEmail,
+		Phone:        senderPhone,
+		Subject:      subject,
+		Message:      bodyContent,
+		ReplyTo:      replyTo,
+		EmailSubject: "[THE BEAUTIFUL PEN WEBSITE] " + subject,
+	}
+}
+
+func dispatchEmail(senderName, senderEmail, senderPhone, subject, bodyContent string) error {
 	endpoint := os.Getenv("FORMSPREE_ENDPOINT")
 	if endpoint == "" {
 		endpoint = FormspreeEndpoint
@@ -277,23 +377,7 @@ func dispatchEmail(senderName, senderEmail, senderPhone, subject, bodyContent st
 		return errors.New("FORMSPREE_ENDPOINT must use the configured Formspree endpoint")
 	}
 
-	payload := struct {
-		Name         string `json:"name"`
-		Email        string `json:"email"`
-		Phone        string `json:"phone"`
-		Subject      string `json:"subject"`
-		Message      string `json:"message"`
-		ReplyTo      string `json:"_replyto,omitempty"`
-		EmailSubject string `json:"_subject"`
-	}{
-		Name:         senderName,
-		Email:        senderEmail,
-		Phone:        senderPhone,
-		Subject:      subject,
-		Message:      bodyContent,
-		ReplyTo:      senderEmail,
-		EmailSubject: "[THE BEAUTIFUL PEN WEBSITE] " + subject,
-	}
+	payload := buildFormspreePayload(senderName, senderEmail, senderPhone, subject, bodyContent)
 
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -327,10 +411,13 @@ func dispatchEmail(senderName, senderEmail, senderPhone, subject, bodyContent st
 }
 
 func saveSubmission(req ContactRequest) error {
+	return saveSubmissionToDir(projectFile("backend", "data"), req)
+}
+
+func saveSubmissionToDir(dataDirectory string, req ContactRequest) error {
 	submissionMutex.Lock()
 	defer submissionMutex.Unlock()
 
-	dataDirectory := projectFile("backend", "data")
 	if err := os.MkdirAll(dataDirectory, 0700); err != nil {
 		return err
 	}
@@ -357,9 +444,37 @@ func saveSubmission(req ContactRequest) error {
 	return file.Sync()
 }
 
+func clientIP(r *http.Request) string {
+	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
+		first, _, _ := strings.Cut(forwarded, ",")
+		if parsed := net.ParseIP(strings.TrimSpace(first)); parsed != nil {
+			return parsed.String()
+		}
+	}
+	if realIP := strings.TrimSpace(r.Header.Get("X-Real-IP")); realIP != "" {
+		if parsed := net.ParseIP(realIP); parsed != nil {
+			return parsed.String()
+		}
+	}
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err == nil && host != "" {
+		return host
+	}
+	if r.RemoteAddr == "" {
+		return "unknown"
+	}
+	return r.RemoteAddr
+}
+
 func serveStaticFile(fileName, contentType string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
 		w.Header().Set("Content-Type", contentType)
+		w.Header().Set("Cache-Control", "public, max-age=3600")
 		http.ServeFile(w, r, projectFile(fileName))
 	}
 }

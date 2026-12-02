@@ -2,12 +2,14 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestHandleHealth(t *testing.T) {
@@ -91,6 +93,7 @@ func TestHandleContactRejectsInvalidRequests(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			contactLimiter.reset()
 			req := httptest.NewRequest(test.method, "/api/contact", bytes.NewBufferString(test.body))
 			req.Header.Set("Content-Type", test.contentType)
 			rec := httptest.NewRecorder()
@@ -126,5 +129,139 @@ func TestDispatchEmailRequiresConfiguredFormspreeEndpoint(t *testing.T) {
 	err := dispatchEmail("Test Sender", "", "08012345678", "Website enquiry", "Hello")
 	if err == nil || !strings.Contains(err.Error(), "configured Formspree endpoint") {
 		t.Fatalf("got error %v, want configured Formspree endpoint error", err)
+	}
+}
+
+func TestHandleIndex(t *testing.T) {
+	tests := []struct {
+		name       string
+		method     string
+		path       string
+		wantStatus int
+	}{
+		{name: "get index", method: http.MethodGet, path: "/", wantStatus: http.StatusOK},
+		{name: "not found", method: http.MethodGet, path: "/does-not-exist", wantStatus: http.StatusNotFound},
+		{name: "method not allowed", method: http.MethodPost, path: "/", wantStatus: http.StatusMethodNotAllowed},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			req := httptest.NewRequest(test.method, test.path, nil)
+			rec := httptest.NewRecorder()
+			handleIndex(rec, req)
+			if rec.Code != test.wantStatus {
+				t.Fatalf("got status %d, want %d", rec.Code, test.wantStatus)
+			}
+		})
+	}
+}
+
+func TestHandleContactHoneypot(t *testing.T) {
+	contactLimiter.reset()
+	t.Cleanup(contactLimiter.reset)
+
+	body := `{"name":"Bot","phone":"08012345678","message":"Buy links","website":"https://spam.example"}`
+	req := httptest.NewRequest(http.MethodPost, "/api/contact", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+
+	handleContact(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("got status %d, want %d; body=%s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+}
+
+func TestHandleContactRateLimit(t *testing.T) {
+	contactLimiter.reset()
+	t.Cleanup(contactLimiter.reset)
+
+	for i := 0; i < rateLimitMax; i++ {
+		req := httptest.NewRequest(http.MethodPost, "/api/contact", bytes.NewBufferString(`{}`))
+		req.RemoteAddr = "203.0.113.10:12345"
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		handleContact(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("request %d: got status %d, want %d", i+1, rec.Code, http.StatusBadRequest)
+		}
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/contact", bytes.NewBufferString(`{}`))
+	req.RemoteAddr = "203.0.113.10:12345"
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	handleContact(rec, req)
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("excess request: got status %d, want %d", rec.Code, http.StatusTooManyRequests)
+	}
+	if rec.Header().Get("Retry-After") == "" {
+		t.Fatal("expected Retry-After header on 429 response")
+	}
+}
+
+func TestIPRateLimiterWindowExpiry(t *testing.T) {
+	limiter := newIPRateLimiter(2, time.Minute)
+	start := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+
+	if !limiter.allow("198.51.100.1", start) || !limiter.allow("198.51.100.1", start.Add(10*time.Second)) {
+		t.Fatal("expected first two requests within window to be allowed")
+	}
+	if limiter.allow("198.51.100.1", start.Add(20*time.Second)) {
+		t.Fatal("expected third request within window to be rejected")
+	}
+	if !limiter.allow("198.51.100.1", start.Add(61*time.Second)) {
+		t.Fatal("expected request after window expiry to be allowed")
+	}
+}
+
+func TestBuildFormspreePayloadOmitsEmptyReplyTo(t *testing.T) {
+	noEmail := buildFormspreePayload("Ada", "", "08012345678", "Roofing", "Details")
+	if noEmail.ReplyTo != "" {
+		t.Fatalf("got ReplyTo %q, want empty string", noEmail.ReplyTo)
+	}
+	if noEmail.Email == "" {
+		t.Fatal("expected fallback Email when senderEmail is empty")
+	}
+
+	withEmail := buildFormspreePayload("Ada", "ada@example.com", "08012345678", "Roofing", "Details")
+	if withEmail.ReplyTo != "ada@example.com" {
+		t.Fatalf("got ReplyTo %q, want ada@example.com", withEmail.ReplyTo)
+	}
+}
+
+func TestFormatContactMessageAndSaveSubmissionToDir(t *testing.T) {
+	req := ContactRequest{
+		Name:             "Ada",
+		Phone:            "08012345678",
+		Location:         "Abuja",
+		Budget:           "₦5,000,000",
+		PreferredContact: "whatsapp",
+		Message:          "3-bedroom duplex",
+	}
+	formatted := formatContactMessage(req)
+	for _, want := range []string{"Project location: Abuja", "Estimated budget: ₦5,000,000", "Preferred contact method: whatsapp", "Project description: 3-bedroom duplex"} {
+		if !strings.Contains(formatted, want) {
+			t.Fatalf("formatted message missing %q: %s", want, formatted)
+		}
+	}
+
+	dir := t.TempDir()
+	if err := saveSubmissionToDir(dir, req); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "submissions.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved struct {
+		ReceivedAt time.Time `json:"received_at"`
+		ContactRequest
+	}
+	if err := json.Unmarshal(bytes.TrimSpace(raw), &saved); err != nil {
+		t.Fatal(err)
+	}
+	if saved.Name != "Ada" || saved.Location != "Abuja" || saved.ReceivedAt.IsZero() {
+		t.Fatalf("unexpected saved record: %+v", saved)
 	}
 }
