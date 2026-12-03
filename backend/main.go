@@ -130,6 +130,7 @@ func main() {
 	mux.HandleFunc("/api/admin/enquiries", handleAdminEnquiries)
 	mux.HandleFunc("/api/admin/draft-contract", handleAdminDraftContract)
 	mux.HandleFunc("/api/admin/modify-draft", handleAdminModifyDraft)
+	mux.HandleFunc("/api/admin/chat", handleAdminChat)
 	mux.HandleFunc("/api/health", handleHealth)
 	mux.HandleFunc("/favicon.svg", serveStaticFile("frontend/favicon.svg", "image/svg+xml"))
 	mux.HandleFunc("/favicon.png", serveStaticFile("frontend/favicon.png", "image/png"))
@@ -475,6 +476,18 @@ type ModifyDraftResponse struct {
 	Model   string `json:"model,omitempty"`
 }
 
+type ChatRequest struct {
+	Message string `json:"message"`
+	Draft   string `json:"draft"`
+}
+
+type ChatResponse struct {
+	Success bool   `json:"success"`
+	Message string `json:"message,omitempty"`
+	Reply   string `json:"reply,omitempty"`
+	Model   string `json:"model,omitempty"`
+}
+
 func handleAdminPage(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
@@ -704,6 +717,102 @@ func handleAdminModifyDraft(w http.ResponseWriter, r *http.Request) {
 		Draft:   modified,
 		Model:   model,
 	})
+}
+
+func handleAdminChat(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(ChatResponse{Success: false, Message: "Method not allowed"})
+		return
+	}
+	if !requireAdminAuth(w, r) {
+		return
+	}
+
+	contentType := r.Header.Get("Content-Type")
+	if contentType == "" || !strings.HasPrefix(strings.ToLower(strings.TrimSpace(contentType)), "application/json") {
+		w.WriteHeader(http.StatusUnsupportedMediaType)
+		json.NewEncoder(w).Encode(ChatResponse{Success: false, Message: "Content-Type must be application/json."})
+		return
+	}
+
+	body := http.MaxBytesReader(w, r.Body, 1024*1024)
+	defer body.Close()
+
+	var req ChatRequest
+	decoder := json.NewDecoder(body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(ChatResponse{Success: false, Message: "Invalid chat request payload."})
+		return
+	}
+
+	req.Message = strings.TrimSpace(req.Message)
+	req.Draft = strings.TrimSpace(req.Draft)
+
+	if req.Message == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(ChatResponse{Success: false, Message: "Message is required."})
+		return
+	}
+
+	reply, model, err := chatWithGemini(req.Message, req.Draft)
+	if err != nil {
+		log.Printf("[GEMINI CHAT ERROR] %v", err)
+		status := http.StatusBadGateway
+		msg := "Unable to chat with AI right now. Please check your Gemini API configuration."
+		if strings.Contains(err.Error(), "GEMINI_API_KEY is not configured") {
+			status = http.StatusServiceUnavailable
+			msg = "GEMINI_API_KEY is not configured on the server."
+		}
+		w.WriteHeader(status)
+		json.NewEncoder(w).Encode(ChatResponse{Success: false, Message: msg})
+		return
+	}
+
+	json.NewEncoder(w).Encode(ChatResponse{
+		Success: true,
+		Reply:   reply,
+		Model:   model,
+	})
+}
+
+func chatWithGemini(message, draft string) (string, string, error) {
+	apiKey := strings.TrimSpace(os.Getenv("GEMINI_API_KEY"))
+	if apiKey == "" {
+		return "", "", errors.New("GEMINI_API_KEY is not configured")
+	}
+
+	model := strings.TrimSpace(os.Getenv("GEMINI_MODEL"))
+	if model == "" {
+		model = DefaultGeminiModel
+	}
+
+	prompt := `You are a helpful assistant for THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED contract drafter. The user is reviewing a contract draft and wants to chat with you about it.
+
+You can:
+- Answer questions about the contract
+- Suggest changes to specific clauses
+- Explain legal or commercial terms in plain English
+- Help rewrite or improve sections
+
+If the user asks you to make a change, provide the revised text clearly. Do NOT return the full contract unless asked — just answer the question or provide the specific section being discussed.
+
+CONTRACT DRAFT (for context):
+` + draft + `
+
+USER MESSAGE:
+` + message + `
+
+Reply in a helpful, conversational tone. Keep it concise.`
+
+	return callGeminiAPI(prompt)
 }
 
 func buildContractPrompts(req ContractDraftRequest) (string, string) {

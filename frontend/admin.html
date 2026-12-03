@@ -232,6 +232,19 @@
                         <p id="modify-status" class="text-[10px] text-slate-400" role="status" aria-live="polite"></p>
                     </div>
 
+                    <!-- AI Chat -->
+                    <div class="no-print mt-4 border-t border-slate-800 pt-3">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-[10px] font-semibold text-slate-500 uppercase">Chat with AI</span>
+                            <p id="chat-status" class="text-[10px] text-slate-500 ml-auto"></p>
+                        </div>
+                        <div id="chat-messages" class="h-48 overflow-y-auto border border-slate-800 bg-[#0b0b0b] rounded-xl p-3 text-xs sm:text-sm leading-relaxed mb-2"></div>
+                        <div class="flex gap-2">
+                            <input id="chat-input" type="text" placeholder="Ask the AI about the contract... (e.g. What does this clause mean? Suggest changes to payment terms.)" class="flex-1 min-w-0 rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-xs sm:text-sm text-white outline-none focus:border-[#c9a227]">
+                            <button id="chat-send" type="button" class="rounded-lg border border-[#c9a227]/50 bg-[#c9a227]/10 text-[#c9a227] px-4 py-2.5 text-xs sm:text-sm font-bold hover:bg-[#c9a227]/20 disabled:opacity-40 disabled:cursor-not-allowed">Send</button>
+                        </div>
+                    </div>
+
                     <div id="print-letterhead" class="hidden">
                         <img src="/images/logo.png" alt="The Beautiful Pen Integrated Services Limited" style="height:74px;width:auto;">
                         <div style="text-align:right;font-size:9.5pt;color:#334155;">
@@ -262,6 +275,12 @@
         const copyBtn = document.getElementById('copy-draft');
         const downloadBtn = document.getElementById('download-draft');
         const printBtn = document.getElementById('print-draft');
+
+        // Chat elements
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const chatSend = document.getElementById('chat-send');
+        const chatStatus = document.getElementById('chat-status');
 
         function getPassword() {
             return sessionStorage.getItem(SESSION_KEY) || '';
@@ -536,6 +555,71 @@
             } finally {
                 modifyApply.disabled = false;
                 modifyApply.classList.remove('opacity-60');
+            }
+        });
+
+        // --- AI Chat ---
+        function addChatMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = `mb-2 p-2 rounded-lg ${sender === 'user' ? 'bg-[#c9a227]/20 text-white border border-[#c9a227]/40 ml-4' : 'bg-slate-800/50 text-slate-200 border border-slate-800 mr-4'}`;
+            div.innerHTML = `<strong class="text-[9px] uppercase ${sender === 'user' ? 'text-[#c9a227]' : 'text-slate-400'} block mb-1">${sender === 'user' ? 'You' : 'AI'}</strong>${text}`;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function setChatSending(sending) {
+            chatSend.disabled = sending;
+            chatInput.disabled = sending;
+            chatStatus.textContent = sending ? 'AI is typing...' : '';
+            chatStatus.className = 'text-[10px] text-slate-500 ml-auto';
+        }
+
+        chatInput.addEventListener('input', () => {
+            chatSend.disabled = chatInput.value.trim().length === 0;
+        });
+
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!chatSend.disabled) chatSend.click();
+            }
+        });
+
+        chatSend.addEventListener('click', async () => {
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            addChatMessage(message, 'user');
+            chatInput.value = '';
+            chatSend.disabled = true;
+            setChatSending(true);
+
+            try {
+                const res = await fetch('/api/admin/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Admin-Password': getPassword()
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        draft: draftOutput.value
+                    })
+                });
+                const data = await res.json();
+                if (res.status === 401 || res.status === 429) {
+                    lockSession(data.message || 'Session expired.');
+                    return;
+                }
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Failed to get AI response.');
+                }
+
+                addChatMessage(data.reply, 'ai');
+            } catch (err) {
+                addChatMessage('Error: ' + (err.message || 'Unable to get AI response.'), 'ai');
+            } finally {
+                setChatSending(false);
             }
         });
 
