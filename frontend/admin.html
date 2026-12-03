@@ -282,6 +282,8 @@
         const chatSend = document.getElementById('chat-send');
         const chatStatus = document.getElementById('chat-status');
 
+        const AI_NAME = 'Pen Assistant';
+
         function getPassword() {
             return sessionStorage.getItem(SESSION_KEY) || '';
         }
@@ -562,7 +564,8 @@
         function addChatMessage(text, sender) {
             const div = document.createElement('div');
             div.className = `mb-2 p-2 rounded-lg ${sender === 'user' ? 'bg-[#c9a227]/20 text-white border border-[#c9a227]/40 ml-4' : 'bg-slate-800/50 text-slate-200 border border-slate-800 mr-4'}`;
-            div.innerHTML = `<strong class="text-[9px] uppercase ${sender === 'user' ? 'text-[#c9a227]' : 'text-slate-400'} block mb-1">${sender === 'user' ? 'You' : 'AI'}</strong>${text}`;
+            const label = sender === 'user' ? 'You' : AI_NAME;
+            div.innerHTML = `<strong class="text-[9px] uppercase ${sender === 'user' ? 'text-[#c9a227]' : 'text-slate-400'} block mb-1">${label}</strong>${text}`;
             chatMessages.appendChild(div);
             chatMessages.scrollTop = chatMessages.scrollHeight;
         }
