@@ -189,7 +189,7 @@
 
                         <div>
                             <label for="scope-summary" class="block text-xs font-semibold text-slate-300 mb-1.5">Scope of Works / Enquiry Details *</label>
-                            <textarea id="scope-summary" required rows="5" maxlength="8000" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227] resize-y" placeholder="Paste the enquiry email or describe the agreed construction/technical scope..."></textarea>
+                            <textarea id="scope-summary" required maxlength="8000" class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-3 text-sm text-white outline-none focus:border-[#c9a227]" style="resize:none;overflow-y:auto;min-height:120px;" placeholder="Paste the enquiry email or describe the agreed construction/technical scope..."></textarea>
                         </div>
 
                         <div>
@@ -218,7 +218,7 @@
                         </div>
                     </div>
 
-                    <textarea id="draft-output" rows="28" class="no-print w-full rounded-2xl border border-slate-800 bg-[#0b0b0b] p-4 text-xs sm:text-sm leading-relaxed text-slate-200 font-mono outline-none focus:border-[#c9a227]" placeholder="Load a recent enquiry or fill in the project form on the left, then click 'Draft Contract with Gemini'."></textarea>
+                    <textarea id="draft-output" class="no-print w-full rounded-2xl border border-slate-800 bg-[#0b0b0b] p-4 text-xs sm:text-sm leading-relaxed text-slate-200 font-mono outline-none focus:border-[#c9a227]" style="resize:none;overflow-y:auto;min-height:400px;" placeholder="Load a recent enquiry or fill in the project form on the left, then click 'Draft Contract with Gemini'."></textarea>
                     <div id="print-letterhead" class="hidden">
                         <img src="/images/logo.png" alt="The Beautiful Pen Integrated Services Limited" style="height:74px;width:auto;">
                         <div style="text-align:right;font-size:9.5pt;color:#334155;">
@@ -410,6 +410,9 @@
 
                 draftOutput.value = data.draft;
                 printSheet.textContent = data.draft;
+                draftOutput.style.height = 'auto';
+                draftOutput.style.height = draftOutput.scrollHeight + 'px';
+                draftOutput.scrollTop = draftOutput.scrollHeight;
                 modelBadge.textContent = `Drafted with ${data.model || 'Gemini'} — review carefully before sending.`;
                 setDraftActionsEnabled(true);
                 draftStatus.textContent = 'Draft ready. Review and edit on the right.';
@@ -427,6 +430,21 @@
             const hasText = draftOutput.value.trim().length > 0;
             printSheet.textContent = draftOutput.value;
             setDraftActionsEnabled(hasText);
+            draftOutput.style.height = 'auto';
+            draftOutput.style.height = draftOutput.scrollHeight + 'px';
+            draftOutput.scrollTop = draftOutput.scrollHeight;
+        });
+
+        const scopeSummary = document.getElementById('scope-summary');
+        scopeSummary.addEventListener('input', () => {
+            scopeSummary.style.height = 'auto';
+            scopeSummary.style.height = scopeSummary.scrollHeight + 'px';
+        });
+
+        const specialNotes = document.getElementById('special-notes');
+        specialNotes.addEventListener('input', () => {
+            specialNotes.style.height = 'auto';
+            specialNotes.style.height = specialNotes.scrollHeight + 'px';
         });
 
         copyBtn.addEventListener('click', async () => {
