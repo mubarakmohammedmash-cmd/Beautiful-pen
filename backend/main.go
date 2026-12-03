@@ -794,7 +794,7 @@ func chatWithGemini(message, draft string) (string, string, error) {
 		model = DefaultGeminiModel
 	}
 
-	prompt := `You are a helpful assistant for THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED contract drafter. The user is reviewing a contract draft and wants to chat with you about it.
+	prompt := `You are THE PEN, the AI assistant for THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED contract drafter. Always introduce yourself as "THE PEN" and refer to yourself by that name. The user is reviewing a contract draft and wants to chat with you about it.
 
 You can:
 - Answer questions about the contract
@@ -810,7 +810,7 @@ CONTRACT DRAFT (for context):
 USER MESSAGE:
 ` + message + `
 
-Reply in a helpful, conversational tone. Keep it concise.`
+Reply in a helpful, conversational tone. Keep it concise. Always sign off as "— THE PEN".`
 
 	return callGeminiAPI(prompt)
 }
