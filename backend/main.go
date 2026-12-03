@@ -41,7 +41,7 @@ type APIResponse struct {
 }
 
 const (
-	TargetEmail        = "muthman465@gmail.com"
+	TargetEmail        = "mubarakmohammedmash@gmail.com"
 	TargetPhone        = "08133059431"
 	FormspreeEndpoint  = "https://formspree.io/f/xeagwrzv"
 	DefaultGeminiModel = "gemini-2.5-flash"
