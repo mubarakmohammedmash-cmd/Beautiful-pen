@@ -275,7 +275,7 @@
                     headers: { 'X-Admin-Password': getPassword() }
                 });
                 const data = await res.json();
-                if (res.status === 401 || res.status === 429 || res.status === 503) {
+                if (res.status === 401 || res.status === 429) {
                     lockSession(data.message || 'Authentication failed.');
                     return false;
                 }

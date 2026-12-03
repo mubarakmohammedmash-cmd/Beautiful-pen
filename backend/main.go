@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -13,10 +14,12 @@ import (
 	"net/mail"
 	"net/url"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -66,19 +69,17 @@ func (l *ipRateLimiter) allow(ip string, now time.Time) bool {
 	defer l.mu.Unlock()
 
 	cutoff := now.Add(-l.window)
-	if len(l.requests) > 1000 {
-		for k, times := range l.requests {
-			var kept []time.Time
-			for _, t := range times {
-				if t.After(cutoff) {
-					kept = append(kept, t)
-				}
+	for k, times := range l.requests {
+		var kept []time.Time
+		for _, t := range times {
+			if t.After(cutoff) {
+				kept = append(kept, t)
 			}
-			if len(kept) == 0 {
-				delete(l.requests, k)
-			} else {
-				l.requests[k] = kept
-			}
+		}
+		if len(kept) == 0 {
+			delete(l.requests, k)
+		} else {
+			l.requests[k] = kept
 		}
 	}
 
@@ -146,6 +147,18 @@ func main() {
 		WriteTimeout: 60 * time.Second,
 		IdleTimeout:  60 * time.Second,
 	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		<-ctx.Done()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			log.Printf("[SHUTDOWN] %v", err)
+		}
+	}()
 
 	log.Printf("==================================================")
 	log.Printf("THE BEAUTIFUL PEN INTEGRATED SERVICES LIMITED - Server running on http://localhost:%s", port)
@@ -285,8 +298,7 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 		"message": req.Message,
 	} {
 		if strings.ContainsRune(value, '\x00') ||
-			strings.Contains(value, "\r") ||
-			strings.Contains(value, "\n") && name != "message" {
+			(strings.Contains(value, "\r") || strings.Contains(value, "\n")) && name != "message" {
 			w.WriteHeader(http.StatusBadRequest)
 			json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "One or more fields contain invalid characters."})
 			return
@@ -296,17 +308,17 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 		req.Subject = "Website enquiry"
 	}
 
-	if err := saveSubmission(req); err != nil {
-		log.Printf("[SUBMISSION STORAGE ERROR] %v", err)
-		w.WriteHeader(http.StatusServiceUnavailable)
-		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "The enquiry system is temporarily unavailable. Please call or WhatsApp us."})
-		return
-	}
-
 	if err := dispatchEmail(req.Name, req.Email, req.Phone, req.Subject, formatContactMessage(req)); err != nil {
 		log.Printf("[EMAIL ERROR] %v", err)
 		w.WriteHeader(http.StatusBadGateway)
 		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "Your enquiry was received, but email delivery is temporarily unavailable."})
+		return
+	}
+
+	if err := saveSubmission(req); err != nil {
+		log.Printf("[SUBMISSION STORAGE ERROR] %v", err)
+		w.WriteHeader(http.StatusServiceUnavailable)
+		json.NewEncoder(w).Encode(APIResponse{Success: false, Message: "The enquiry system is temporarily unavailable. Please call or WhatsApp us."})
 		return
 	}
 
@@ -858,25 +870,40 @@ func loadSubmissionsFromDir(dataDirectory string, limit int) ([]SubmissionRecord
 }
 
 func clientIP(r *http.Request) string {
-	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
-		first, _, _ := strings.Cut(forwarded, ",")
-		if parsed := net.ParseIP(strings.TrimSpace(first)); parsed != nil {
-			return parsed.String()
-		}
-	}
-	if realIP := strings.TrimSpace(r.Header.Get("X-Real-IP")); realIP != "" {
-		if parsed := net.ParseIP(realIP); parsed != nil {
-			return parsed.String()
-		}
-	}
 	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	directIP := "unknown"
 	if err == nil && host != "" {
-		return host
+		directIP = host
+	} else if r.RemoteAddr != "" {
+		directIP = r.RemoteAddr
 	}
-	if r.RemoteAddr == "" {
-		return "unknown"
+
+	// Only trust forwarded headers when the direct connection appears to come
+	// from a private/local address, i.e. we are behind a reverse proxy.
+	// Accepting X-Forwarded-For from an untrusted direct client allows IP
+	// spoofing and rate-limiter evasion.
+	behindProxy := false
+	if parsed := net.ParseIP(directIP); parsed != nil {
+		if parsed.IsLoopback() || parsed.IsPrivate() {
+			behindProxy = true
+		}
 	}
-	return r.RemoteAddr
+
+	if behindProxy {
+		if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
+			first, _, _ := strings.Cut(forwarded, ",")
+			if parsed := net.ParseIP(strings.TrimSpace(first)); parsed != nil {
+				return parsed.String()
+			}
+		}
+		if realIP := strings.TrimSpace(r.Header.Get("X-Real-IP")); realIP != "" {
+			if parsed := net.ParseIP(realIP); parsed != nil {
+				return parsed.String()
+			}
+		}
+	}
+
+	return directIP
 }
 
 func serveStaticFile(fileName, contentType string) http.HandlerFunc {
