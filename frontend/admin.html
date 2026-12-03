@@ -219,6 +219,19 @@
                     </div>
 
                     <textarea id="draft-output" class="no-print w-full rounded-2xl border border-slate-800 bg-[#0b0b0b] p-4 text-xs sm:text-sm leading-relaxed text-slate-200 font-mono outline-none focus:border-[#c9a227]" style="resize:none;overflow-y:auto;min-height:400px;" placeholder="Load a recent enquiry or fill in the project form on the left, then click 'Draft Contract with Gemini'."></textarea>
+
+                    <!-- AI Modify Selected Text -->
+                    <div class="no-print flex flex-col sm:flex-row items-start sm:items-center gap-3 pt-3 border-t border-slate-800">
+                        <div class="flex-1 min-w-0">
+                            <label for="modify-instruction" class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Change selected text with AI</label>
+                            <input id="modify-instruction" type="text" placeholder="e.g. Make this clause more favorable to the client, add a 30-day payment term, simplify this paragraph..." class="w-full rounded-xl border border-slate-700 bg-[#0b0b0b] px-4 py-2.5 text-xs sm:text-sm text-white outline-none focus:border-[#c9a227]">
+                        </div>
+                        <button id="modify-apply" type="button" disabled class="rounded-lg border border-[#c9a227]/50 bg-[#c9a227]/10 text-[#c9a227] px-4 py-2.5 text-xs sm:text-sm font-bold hover:bg-[#c9a227]/20 disabled:opacity-40 disabled:cursor-not-allowed">
+                            Apply to Selection
+                        </button>
+                        <p id="modify-status" class="text-[10px] text-slate-400" role="status" aria-live="polite"></p>
+                    </div>
+
                     <div id="print-letterhead" class="hidden">
                         <img src="/images/logo.png" alt="The Beautiful Pen Integrated Services Limited" style="height:74px;width:auto;">
                         <div style="text-align:right;font-size:9.5pt;color:#334155;">
@@ -445,6 +458,85 @@
         specialNotes.addEventListener('input', () => {
             specialNotes.style.height = 'auto';
             specialNotes.style.height = specialNotes.scrollHeight + 'px';
+        });
+
+        // --- AI Modify Selected Text ---
+        const modifyInstruction = document.getElementById('modify-instruction');
+        const modifyApply = document.getElementById('modify-apply');
+        const modifyStatus = document.getElementById('modify-status');
+
+        let lastSelection = { start: 0, end: 0, text: '' };
+
+        function updateSelection() {
+            const start = draftOutput.selectionStart;
+            const end = draftOutput.selectionEnd;
+            const text = draftOutput.value.slice(start, end);
+            lastSelection = { start, end, text };
+            modifyApply.disabled = text.length === 0;
+            modifyStatus.textContent = text.length === 0 ? 'Select text in the draft to modify it with AI.' : `Selected ${text.length} character${text.length !== 1 ? 's' : ''}.`;
+            modifyStatus.className = 'text-[10px] text-slate-400';
+        }
+
+        draftOutput.addEventListener('select', updateSelection);
+        draftOutput.addEventListener('keyup', updateSelection);
+        draftOutput.addEventListener('mouseup', updateSelection);
+
+        modifyInstruction.addEventListener('input', () => {
+            modifyApply.disabled = lastSelection.text.length === 0 || modifyInstruction.value.trim().length === 0;
+        });
+
+        modifyApply.addEventListener('click', async () => {
+            if (lastSelection.text.length === 0) return;
+            modifyApply.disabled = true;
+            modifyApply.classList.add('opacity-60');
+            modifyStatus.textContent = 'Asking AI to modify selection...';
+            modifyStatus.className = 'text-[10px] text-slate-300';
+
+            try {
+                const res = await fetch('/api/admin/modify-draft', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Admin-Password': getPassword()
+                    },
+                    body: JSON.stringify({
+                        draft: draftOutput.value,
+                        selectedText: lastSelection.text,
+                        instruction: modifyInstruction.value.trim()
+                    })
+                });
+                const data = await res.json();
+                if (res.status === 401 || res.status === 429) {
+                    lockSession(data.message || 'Session expired.');
+                    return;
+                }
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Failed to modify selection.');
+                }
+
+                const { start, end } = lastSelection;
+                const before = draftOutput.value.slice(0, start);
+                const after = draftOutput.value.slice(end);
+                draftOutput.value = before + data.draft + after;
+                printSheet.textContent = draftOutput.value;
+                draftOutput.style.height = 'auto';
+                draftOutput.style.height = draftOutput.scrollHeight + 'px';
+                draftOutput.scrollTop = draftOutput.scrollHeight;
+
+                // Position cursor after the inserted text
+                const newPos = start + data.draft.length;
+                draftOutput.setSelectionRange(newPos, newPos);
+
+                modifyInstruction.value = '';
+                modifyStatus.textContent = 'Selection updated.';
+                modifyStatus.className = 'text-[10px] text-emerald-400';
+            } catch (err) {
+                modifyStatus.textContent = err.message || 'Unable to modify selection.';
+                modifyStatus.className = 'text-[10px] text-red-400';
+            } finally {
+                modifyApply.disabled = false;
+                modifyApply.classList.remove('opacity-60');
+            }
         });
 
         copyBtn.addEventListener('click', async () => {

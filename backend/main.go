@@ -129,6 +129,7 @@ func main() {
 	mux.HandleFunc("/api/contact", handleContact)
 	mux.HandleFunc("/api/admin/enquiries", handleAdminEnquiries)
 	mux.HandleFunc("/api/admin/draft-contract", handleAdminDraftContract)
+	mux.HandleFunc("/api/admin/modify-draft", handleAdminModifyDraft)
 	mux.HandleFunc("/api/health", handleHealth)
 	mux.HandleFunc("/favicon.svg", serveStaticFile("frontend/favicon.svg", "image/svg+xml"))
 	mux.HandleFunc("/favicon.png", serveStaticFile("frontend/favicon.png", "image/png"))
@@ -461,6 +462,19 @@ type ContractDraftResponse struct {
 	Model   string `json:"model,omitempty"`
 }
 
+type ModifyDraftRequest struct {
+	Draft       string `json:"draft"`
+	SelectedText string `json:"selectedText"`
+	Instruction string `json:"instruction"`
+}
+
+type ModifyDraftResponse struct {
+	Success bool   `json:"success"`
+	Message string `json:"message,omitempty"`
+	Draft   string `json:"draft,omitempty"`
+	Model   string `json:"model,omitempty"`
+}
+
 func handleAdminPage(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
@@ -622,6 +636,76 @@ func handleAdminDraftContract(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func handleAdminModifyDraft(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(ModifyDraftResponse{Success: false, Message: "Method not allowed"})
+		return
+	}
+	if !requireAdminAuth(w, r) {
+		return
+	}
+
+	contentType := r.Header.Get("Content-Type")
+	if contentType == "" || !strings.HasPrefix(strings.ToLower(strings.TrimSpace(contentType)), "application/json") {
+		w.WriteHeader(http.StatusUnsupportedMediaType)
+		json.NewEncoder(w).Encode(ModifyDraftResponse{Success: false, Message: "Content-Type must be application/json."})
+		return
+	}
+
+	body := http.MaxBytesReader(w, r.Body, 1024*1024)
+	defer body.Close()
+
+	var req ModifyDraftRequest
+	decoder := json.NewDecoder(body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(ModifyDraftResponse{Success: false, Message: "Invalid modify request payload."})
+		return
+	}
+
+	req.Draft = strings.TrimSpace(req.Draft)
+	req.SelectedText = strings.TrimSpace(req.SelectedText)
+	req.Instruction = strings.TrimSpace(req.Instruction)
+
+	if req.Draft == "" || req.SelectedText == "" || req.Instruction == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(ModifyDraftResponse{Success: false, Message: "Draft, selected text, and instruction are all required."})
+		return
+	}
+	if !strings.Contains(req.Draft, req.SelectedText) {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(ModifyDraftResponse{Success: false, Message: "Selected text was not found in the draft."})
+		return
+	}
+
+	modified, model, err := modifyDraftWithGemini(req.Draft, req.SelectedText, req.Instruction)
+	if err != nil {
+		log.Printf("[GEMINI MODIFY ERROR] %v", err)
+		status := http.StatusBadGateway
+		msg := "Unable to modify draft right now. Please check your Gemini API configuration."
+		if strings.Contains(err.Error(), "GEMINI_API_KEY is not configured") {
+			status = http.StatusServiceUnavailable
+			msg = "GEMINI_API_KEY is not configured on the server."
+		}
+		w.WriteHeader(status)
+		json.NewEncoder(w).Encode(ModifyDraftResponse{Success: false, Message: msg})
+		return
+	}
+
+	json.NewEncoder(w).Encode(ModifyDraftResponse{
+		Success: true,
+		Draft:   modified,
+		Model:   model,
+	})
+}
+
 func buildContractPrompts(req ContractDraftRequest) (string, string) {
 	docLabel := "Building Construction & Technical Services Contract"
 	switch req.DocumentType {
@@ -700,6 +784,30 @@ STRICT RULES:
 }
 
 func draftContractWithGemini(req ContractDraftRequest) (string, string, error) {
+	systemPrompt, userPrompt := buildContractPrompts(req)
+	fullPrompt := systemPrompt + "\n\n" + userPrompt
+	return callGeminiAPI(fullPrompt)
+}
+
+func modifyDraftWithGemini(draft, selectedText, instruction string) (string, string, error) {
+	prompt := `You are a contract editing assistant. You are given a full contract draft and a specific section the user wants changed, plus an editing instruction.
+
+TASK: Rewrite ONLY the selected section according to the instruction. Return ONLY the modified section text — do not return the full contract, do not add explanations, do not add markdown code fences, do not say "Here is the revised section". Just return the replacement text.
+
+FULL CONTRACT DRAFT:
+` + draft + `
+
+SELECTED SECTION TO REPLACE:
+` + selectedText + `
+
+EDITING INSTRUCTION:
+` + instruction + `
+
+Return only the rewritten selected section.`
+	return callGeminiAPI(prompt)
+}
+
+func callGeminiAPI(fullPrompt string) (string, string, error) {
 	apiKey := strings.TrimSpace(os.Getenv("GEMINI_API_KEY"))
 	if apiKey == "" {
 		return "", "", errors.New("GEMINI_API_KEY is not configured")
@@ -709,9 +817,6 @@ func draftContractWithGemini(req ContractDraftRequest) (string, string, error) {
 	if model == "" {
 		model = DefaultGeminiModel
 	}
-
-	systemPrompt, userPrompt := buildContractPrompts(req)
-	fullPrompt := systemPrompt + "\n\n" + userPrompt
 
 	payload := struct {
 		Contents []struct {
@@ -782,7 +887,7 @@ func draftContractWithGemini(req ContractDraftRequest) (string, string, error) {
 		return "", "", fmt.Errorf("decode Gemini response: %w", err)
 	}
 	if len(parsed.Candidates) == 0 || len(parsed.Candidates[0].Content.Parts) == 0 {
-		return "", "", errors.New("Gemini API returned an empty contract draft")
+		return "", "", errors.New("Gemini API returned an empty response")
 	}
 
 	var draftParts []string
@@ -791,16 +896,16 @@ func draftContractWithGemini(req ContractDraftRequest) (string, string, error) {
 			draftParts = append(draftParts, text)
 		}
 	}
-	draft := strings.Join(draftParts, "\n\n")
-	if draft == "" {
-		return "", "", errors.New("Gemini API returned an empty contract draft")
+	result := strings.Join(draftParts, "\n\n")
+	if result == "" {
+		return "", "", errors.New("Gemini API returned an empty response")
 	}
 
 	usedModel := parsed.ModelVersion
 	if usedModel == "" {
 		usedModel = model
 	}
-	return draft, usedModel, nil
+	return result, usedModel, nil
 }
 
 func saveSubmission(req ContactRequest) error {
